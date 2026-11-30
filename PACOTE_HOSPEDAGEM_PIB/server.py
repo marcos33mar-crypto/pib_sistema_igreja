@@ -4983,7 +4983,7 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     "$chrome=Get-ChildItem -Path \\\"$env:ProgramFiles\\Google\\Chrome\\Application\\chrome.exe\\\",\\\"$env:ProgramFiles(x86)\\Google\\Chrome\\Application\\chrome.exe\\\",\\\"$env:LOCALAPPDATA\\Google\\Chrome\\Application\\chrome.exe\\\" -ErrorAction SilentlyContinue | Select-Object -First 1;"
                     "$ws=New-Object -ComObject WScript.Shell;"
                     "$sc=$ws.CreateShortcut($lnkPath);"
-                    "if ($edge) { $sc.TargetPath=$edge.FullName; $sc.Arguments=\\\"--app=$url\\\"; } elseif ($chrome) { $sc.TargetPath=$chrome.FullName; $sc.Arguments=\\\"--app=$url\\\"; } else { $sc.TargetPath=$url; }"
+                    "if ($edge) { $sc.TargetPath=$edge.FullName; $sc.Arguments=\\\"--app=$url --start-maximized\\\"; } elseif ($chrome) { $sc.TargetPath=$chrome.FullName; $sc.Arguments=\\\"--app=$url --start-maximized\\\"; } else { $sc.TargetPath=$url; }"
                     "if (Test-Path $ico) { $sc.IconLocation=\\\"$ico,0\\\"; }"
                     "$sc.Description='Kairos - Sistema de Gestao';"
                     "$sc.Save();\"\n"

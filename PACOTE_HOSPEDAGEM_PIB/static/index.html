@@ -22027,7 +22027,7 @@
 
 
 
-  <div id="tela-login" class="fixed inset-0 z-[80] bg-slate-950 flex items-center justify-center p-4">
+  <div id="tela-login" class="fixed inset-0 z-[80] w-screen h-screen bg-slate-50 overflow-y-auto flex items-center justify-center p-6">
 
 
 
@@ -22035,7 +22035,7 @@
 
 
 
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border border-slate-200 relative overflow-hidden">
+    <div class="w-full max-w-lg bg-white rounded-xl p-8 sm:p-10 border border-slate-200 shadow-sm relative overflow-hidden">
 
 
 
@@ -22043,7 +22043,7 @@
 
 
 
-      <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500"></div>
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-[#1e3a5f]"></div>
 
 
 
@@ -22622,7 +22622,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261129_v314_rel_membros_genero"></script>
+  <script src="/app.js?v=20261130_v315_login_tela_cheia"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {
@@ -22749,14 +22749,19 @@
       box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.15) !important;
     }
 
-    /* Tela de Login Corporativa */
+    /* Tela de Login Corporativa em Tela Cheia */
     #tela-login {
-      background-color: #0b1120 !important;
+      background-color: #ffffff !important;
+      padding: 1.5rem !important;
+      width: 100vw !important;
+      height: 100vh !important;
     }
     #tela-login > div {
+      max-width: 520px !important;
+      width: 100% !important;
       border-radius: 10px !important;
       border: 1px solid #cbd5e1 !important;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06) !important;
     }
     #btn-entrar-login {
       background-color: #1e3a5f !important;
