@@ -7977,10 +7977,12 @@ function gerarPDFRolMembros() {
   if (!verificarAcessoRelatorio('rel_rol_membros', 'Rol Geral de Membros')) return;
   const statusFiltro = document.getElementById('rel-membros-status')?.value || '';
   const ebdFiltro = document.getElementById('rel-membros-ebd')?.value || '';
+  const generoFiltro = document.getElementById('rel-membros-genero')?.value || '';
 
   let filtrados = (STATE.membros || []).filter(m => {
     if (statusFiltro && m.status !== statusFiltro) return false;
     if (ebdFiltro && (m.sala_ebd || '').toUpperCase() !== ebdFiltro.toUpperCase()) return false;
+    if (generoFiltro && normalizarTextoFiltro(m.genero) !== normalizarTextoFiltro(generoFiltro)) return false;
     return true;
   });
 
@@ -8010,19 +8012,19 @@ function gerarPDFRolMembros() {
   });
 
   const totAtivos = filtrados.filter(m => m.status === 'Ativo').length;
-  const totCriancas = filtrados.filter(m => m.status === 'Criança').length;
-  const totAlunos = filtrados.filter(m => m.status === 'Aluno do Viver').length;
+  const totMasc = filtrados.filter(m => normalizarTextoFiltro(m.genero) === 'masculino').length;
+  const totFem = filtrados.filter(m => normalizarTextoFiltro(m.genero) === 'feminino').length;
 
   const kpis = [
     { label: 'Total Listados', valor: String(filtrados.length), cor: 'text-indigo-700', sub: 'Membros selecionados' },
-    { label: 'Ativos em Comunhão', valor: String(totAtivos), cor: 'text-emerald-700', sub: 'Membros plenos' },
-    { label: 'Crianças no Rol', valor: String(totCriancas), cor: 'text-sky-700', sub: 'Rol infantil' },
-    { label: 'Alunos do Viver', valor: String(totAlunos), cor: 'text-purple-700', sub: 'Projeto e discipulado' }
+    { label: 'Masculino', valor: String(totMasc), cor: 'text-sky-700', sub: 'Homens' },
+    { label: 'Feminino', valor: String(totFem), cor: 'text-rose-700', sub: 'Mulheres' },
+    { label: 'Ativos em Comunhão', valor: String(totAtivos), cor: 'text-emerald-700', sub: 'Membros plenos' }
   ];
 
   abrirVisualizadorRelatorioPDF({
     titulo: 'Rol Oficial de Membros da Igreja',
-    subtitulo: 'Relação nominal canônica de membresia registrada no livro da Secretaria Geral',
+    subtitulo: generoFiltro ? `Relação nominal canônica de membresia • Filtro: ${generoFiltro}` : 'Relação nominal canônica de membresia registrada no livro da Secretaria Geral',
     periodo: `Posição em ${new Date().toLocaleDateString('pt-BR')}`,
     orientacao: 'landscape',
     kpis,
@@ -8030,8 +8032,8 @@ function gerarPDFRolMembros() {
     linhas,
     nomeArquivo: 'Rol_Oficial_Membros.pdf',
     csvRows: [
-      ['Rol', 'Nome', 'Cargo', 'Telefone', 'Data_Batismo', 'Status'],
-      ...filtrados.map(m => [m.rol || m.id, m.nome, m.cargo_eclesiastico, m.telefone, m.data_batismo, m.status])
+      ['Rol', 'Nome', 'Gênero', 'Cargo', 'Telefone', 'Data_Batismo', 'Status'],
+      ...filtrados.map(m => [m.rol || m.id, m.nome, m.genero || '', m.cargo_eclesiastico, m.telefone, m.data_batismo, m.status])
     ]
   });
 }
