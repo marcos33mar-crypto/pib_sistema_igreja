@@ -8497,6 +8497,13 @@ function renderMembros() {
 
   const filtrados = obterMembrosFiltrados();
 
+  const elTot = document.getElementById('cnt-membros-total');
+  const elMasc = document.getElementById('cnt-membros-masculino');
+  const elFem = document.getElementById('cnt-membros-feminino');
+  if (elTot) elTot.textContent = String(filtrados.length);
+  if (elMasc) elMasc.textContent = String(filtrados.filter(m => normalizarTextoFiltro(m.genero) === 'masculino').length);
+  if (elFem) elFem.textContent = String(filtrados.filter(m => normalizarTextoFiltro(m.genero) === 'feminino').length);
+
   tbody.innerHTML = filtrados.map(m => {
     const badgesMin = (m.ministerios || []).map(v =>
       `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold text-white mr-1 mb-1" style="background:${v.ministerio_cor}">${v.ministerio_nome}: ${v.funcao}</span>`
