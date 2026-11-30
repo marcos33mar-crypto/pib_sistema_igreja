@@ -4986,6 +4986,7 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     "if ($edge) { $sc.TargetPath=$edge.FullName; $sc.Arguments=\\\"--app=$url --start-maximized\\\"; } elseif ($chrome) { $sc.TargetPath=$chrome.FullName; $sc.Arguments=\\\"--app=$url --start-maximized\\\"; } else { $sc.TargetPath=$url; }"
                     "if (Test-Path $ico) { $sc.IconLocation=\\\"$ico,0\\\"; }"
                     "$sc.Description='Kairos - Sistema de Gestao';"
+                    "$sc.WindowStyle=3;"
                     "$sc.Save();\"\n"
                     "echo Pronto! O icone do Kairos foi criado na sua Area de Trabalho.\n"
                     "timeout /t 4 >nul\n"
