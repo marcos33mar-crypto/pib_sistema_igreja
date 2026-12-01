@@ -3002,8 +3002,8 @@ function popularSelectOperadoresLogin(operadorIdPreselecionado = null) {
       </option>
     `).join('');
   }
-  html += '<option value="manual">✍️ Digitar Outro Usuário / E-mail</option>';
-  html += '<option value="nao_cadastrado">⚠️ Não sou cadastrado / Solicitar Acesso</option>';
+  html += '<option value="manual">Digitar Outro Usuário / E-mail</option>';
+  html += '<option value="nao_cadastrado">Não sou cadastrado / Solicitar Acesso</option>';
   select.innerHTML = html;
   if (valorAtual) {
     select.value = valorAtual;
@@ -4305,7 +4305,7 @@ function populateSelects() {
   ['rel-lc-ano', 'rel-bal-ano', 'rel-ass-ano', 'rel-diz-ano'].forEach(id => setHTML(id, relAnoOptionsSimples));
   ['rel-dre-ano', 'rel-min-ano'].forEach(id => setHTML(id, relAnoOptionsExercicio));
   setHTML('filtro-atas-ano', `<option value="">Todos os Anos</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join(''));
-  setHTML('filtro-fin-ano', `<option value="">📆 Todos os Anos</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join(''));
+  setHTML('filtro-fin-ano', `<option value="">Todos os Anos</option>` + anos.map(a => `<option value="${a}">${a}</option>`).join(''));
   setHTML('orc-calc-ano-base', anos.map(a => `<option value="${a}" ${Number(a) === 2026 ? 'selected' : ''}>Orçamento ${a}</option>`).join(''));
   setHTML('orc-calc-ano-destino', anos.map(a => `<option value="${a}" ${Number(a) === 2027 ? 'selected' : ''}>Orçamento ${a}</option>`).join(''));
 
@@ -5209,13 +5209,13 @@ function abrirModalDesbloqueioPlanilha(callbackApos = null, descricaoAcao = '') 
     : (usuariosAutorizados[0]?.id || '');
 
   const opcoesUsuarios = usuariosAutorizados.length > 0
-    ? `<option value="AUTO">🔑 Reconhecer Automaticamente pela Senha Digitada</option>` +
+    ? `<option value="AUTO">Reconhecer Automaticamente pela Senha Digitada</option>` +
       usuariosAutorizados.map(u => `
         <option value="${u.id}" ${Number(u.id) === Number(idPadrao) ? 'selected' : ''}>
-          👤 ${escapeHtml(u.nome)} (${escapeHtml(u.cargo || u.perfil)})
+          ${escapeHtml(u.nome)} (${escapeHtml(u.cargo || u.perfil)})
         </option>
       `).join('')
-    : `<option value="AUTO">🔑 Operador Autorizado (Admin / Tesouraria)</option>`;
+    : `<option value="AUTO">Operador Autorizado (Admin / Tesouraria)</option>`;
 
   const html = `
     <form onsubmit="confirmarSenhaDesbloqueioPlanilha(event)" class="space-y-4 text-xs">
@@ -6549,8 +6549,8 @@ function abrirModalNovaRubrica() {
         <div>
           <label class="font-semibold text-slate-700 block mb-1">Tipo de Fluxo</label>
           <select id="nrub-tipo" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-bold">
-            <option value="SAIDA">🔴 SAÍDA (Despesa)</option>
-            <option value="ENTRADA">🟢 ENTRADA (Receita)</option>
+            <option value="SAIDA">SAÍDA (Despesa)</option>
+            <option value="ENTRADA">ENTRADA (Receita)</option>
           </select>
         </div>
       </div>
@@ -8620,12 +8620,12 @@ function abrirFicha360(membroId) {
           <div>
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status Eclesiástico</label>
             <select id="edit360-status" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
-              <option value="Ativo" ${m.status === 'Ativo' ? 'selected' : ''}>🟢 Ativo em Comunhão</option>
-              <option value="Criança" ${m.status === 'Criança' ? 'selected' : ''}>👶 Criança</option>
-              <option value="Aluno do Viver" ${m.status === 'Aluno do Viver' ? 'selected' : ''}>📘 Aluno do Viver</option>
-              <option value="Em Disciplina" ${m.status === 'Em Disciplina' ? 'selected' : ''}>🔴 Em Acompanhamento</option>
-              <option value="Transferido" ${m.status === 'Transferido' ? 'selected' : ''}>🟡 Transferido</option>
-              <option value="Inativo" ${m.status === 'Inativo' ? 'selected' : ''}>⚪ Inativo</option>
+              <option value="Ativo" ${m.status === 'Ativo' ? 'selected' : ''}>Ativo em Comunhão</option>
+              <option value="Criança" ${m.status === 'Criança' ? 'selected' : ''}>Criança</option>
+              <option value="Aluno do Viver" ${m.status === 'Aluno do Viver' ? 'selected' : ''}>Aluno do Viver</option>
+              <option value="Em Disciplina" ${m.status === 'Em Disciplina' ? 'selected' : ''}>Em Acompanhamento</option>
+              <option value="Transferido" ${m.status === 'Transferido' ? 'selected' : ''}>Transferido</option>
+              <option value="Inativo" ${m.status === 'Inativo' ? 'selected' : ''}>Inativo</option>
             </select>
           </div>
           <div>
@@ -8670,8 +8670,8 @@ function abrirFicha360(membroId) {
             <label class="block text-[11px] font-bold text-amber-900 mb-1">Transferência / Inativação</label>
             <select id="edit360-tipo-trans" class="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white text-xs">
               <option value="" ${!m.tipo_transferencia ? 'selected' : ''}>Regular (Em Comunhão)</option>
-              <option value="Transferido" ${m.tipo_transferencia === 'Transferido' ? 'selected' : ''}>📦 Transferido</option>
-              <option value="Inativo" ${m.tipo_transferencia === 'Inativo' ? 'selected' : ''}>⚪ Inativo</option>
+              <option value="Transferido" ${m.tipo_transferencia === 'Transferido' ? 'selected' : ''}>Transferido</option>
+              <option value="Inativo" ${m.tipo_transferencia === 'Inativo' ? 'selected' : ''}>Inativo</option>
             </select>
           </div>
           <div>
@@ -8766,9 +8766,9 @@ function renderVisitantes() {
         <div class="flex flex-wrap items-center gap-2">
           ${!jaMembro ? `
             <select onchange="alterarStatusVisitante(${v.id}, this.value)" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-slate-50 font-semibold text-slate-700">
-              <option value="Novo Visitante" ${v.status_acompanhamento === 'Novo Visitante' ? 'selected' : ''}>🟡 Etapa: Novo Visitante</option>
-              <option value="Em Contato" ${v.status_acompanhamento === 'Em Contato' ? 'selected' : ''}>🔵 Etapa: Em Contato (WhatsApp)</option>
-              <option value="Visitado por Célula" ${v.status_acompanhamento === 'Visitado por Célula' ? 'selected' : ''}>🟣 Etapa: Visitado por Célula</option>
+              <option value="Novo Visitante" ${v.status_acompanhamento === 'Novo Visitante' ? 'selected' : ''}>Etapa: Novo Visitante</option>
+              <option value="Em Contato" ${v.status_acompanhamento === 'Em Contato' ? 'selected' : ''}>Etapa: Em Contato (WhatsApp)</option>
+              <option value="Visitado por Célula" ${v.status_acompanhamento === 'Visitado por Célula' ? 'selected' : ''}>Etapa: Visitado por Célula</option>
             </select>
             <button onclick="converterVisitante(${v.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow transition">
               ✨ Integrar como Membro
@@ -9331,7 +9331,7 @@ function renderPatrimonioEUsuarios() {
   if (selResp) {
     const atualResp = selResp.value || '';
     const resps = Array.from(new Set(listaPat.map(p => String(p.responsavel || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    selResp.innerHTML = '<option value="">🏛️ Todos os Responsáveis</option>' +
+    selResp.innerHTML = '<option value="">Todos os Responsáveis</option>' +
       resps.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
     if (Array.from(selResp.options).some(o => o.value === atualResp)) selResp.value = atualResp;
   }
@@ -9431,10 +9431,10 @@ function renderPatrimonioEUsuarios() {
 
             <td class="py-3 px-3">
               <select onchange="alterarEstadoPatrimonio(${p.id}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold bg-white text-slate-800 focus:ring-1 focus:ring-indigo-500">
-                <option value="Novo" ${p.estado === 'Novo' ? 'selected' : ''}>✨ Novo</option>
-                <option value="Bom" ${p.estado === 'Bom' ? 'selected' : ''}>👍 Bom</option>
-                <option value="Em Manutenção" ${p.estado === 'Em Manutenção' ? 'selected' : ''}>⚠️ Em Manutenção</option>
-                <option value="Danificado" ${p.estado === 'Danificado' ? 'selected' : ''}>❌ Danificado</option>
+                <option value="Novo" ${p.estado === 'Novo' ? 'selected' : ''}>Novo</option>
+                <option value="Bom" ${p.estado === 'Bom' ? 'selected' : ''}>Bom</option>
+                <option value="Em Manutenção" ${p.estado === 'Em Manutenção' ? 'selected' : ''}>Em Manutenção</option>
+                <option value="Danificado" ${p.estado === 'Danificado' ? 'selected' : ''}>Danificado</option>
               </select>
             </td>
 
@@ -9553,10 +9553,10 @@ function editarPatrimonio(id) {
               <div class="sm:col-span-4">
                 <label class="text-xs font-bold text-slate-700 block mb-1">Estado de Conservação</label>
                 <select id="edit-pat-estado" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-                  <option value="Novo" ${p.estado === 'Novo' ? 'selected' : ''}>✨ Novo</option>
-                  <option value="Bom" ${p.estado === 'Bom' ? 'selected' : ''}>👍 Bom / Perfeito</option>
-                  <option value="Em Manutenção" ${p.estado === 'Em Manutenção' ? 'selected' : ''}>⚠️ Em Manutenção</option>
-                  <option value="Danificado" ${p.estado === 'Danificado' ? 'selected' : ''}>❌ Danificado</option>
+                  <option value="Novo" ${p.estado === 'Novo' ? 'selected' : ''}>Novo</option>
+                  <option value="Bom" ${p.estado === 'Bom' ? 'selected' : ''}>Bom / Perfeito</option>
+                  <option value="Em Manutenção" ${p.estado === 'Em Manutenção' ? 'selected' : ''}>Em Manutenção</option>
+                  <option value="Danificado" ${p.estado === 'Danificado' ? 'selected' : ''}>Danificado</option>
                 </select>
               </div>
               <div class="sm:col-span-4">
@@ -10472,7 +10472,7 @@ function abrirModalNovoEmprestimoPatrimonio(preSelectPatId = null) {
                     </option>
                   `;
                 }).join('')}
-                <option value="OUTRO">➕ Outro Item Avulso (Não Tombado)</option>
+                <option value="OUTRO">Outro Item Avulso (Não Tombado)</option>
               </select>
             </div>
             <div>
@@ -10498,10 +10498,10 @@ function abrirModalNovoEmprestimoPatrimonio(preSelectPatId = null) {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <select id="emp-condicao-saida" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold text-xs">
-                <option value="Excelente / Perfeito Estado">🌟 Excelente / Perfeito Estado</option>
-                <option value="Novo (Sem Uso)">✨ Novo (Sem Uso)</option>
-                <option value="Bom Estado (Com Marcas de Uso)" selected>👍 Bom Estado (Com Marcas de Uso)</option>
-                <option value="Com Avarias / Detalhes Pré-existentes">⚠️ Com Avarias Pré-existentes</option>
+                <option value="Excelente / Perfeito Estado">Excelente / Perfeito Estado</option>
+                <option value="Novo (Sem Uso)">Novo (Sem Uso)</option>
+                <option value="Bom Estado (Com Marcas de Uso)" selected>Bom Estado (Com Marcas de Uso)</option>
+                <option value="Com Avarias / Detalhes Pré-existentes">Com Avarias Pré-existentes</option>
               </select>
             </div>
             <div class="sm:col-span-2">
@@ -10756,11 +10756,11 @@ function abrirModalDevolucaoPatrimonio(id) {
         <div>
           <label class="font-bold text-slate-700 block mb-1">Condição Física do Item no Retorno (Vistoria Reversa) *</label>
           <select id="dev-condicao-retorno" required class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white font-bold text-xs">
-            <option value="Excelente / Idêntico à Saída" selected>🌟 Excelente / Idêntico à Saída</option>
-            <option value="Bom Estado (Sem Danos)">👍 Bom Estado (Sem Danos)</option>
-            <option value="Com Pequenas Avarias / Arranhões">⚠️ Com Pequenas Avarias / Detalhes</option>
-            <option value="Necessita Manutenção / Reparo">🔧 Necessita Manutenção / Reparo</option>
-            <option value="Danificado / Quebrado">❌ Danificado / Quebrado</option>
+            <option value="Excelente / Idêntico à Saída" selected>Excelente / Idêntico à Saída</option>
+            <option value="Bom Estado (Sem Danos)">Bom Estado (Sem Danos)</option>
+            <option value="Com Pequenas Avarias / Arranhões">Com Pequenas Avarias / Detalhes</option>
+            <option value="Necessita Manutenção / Reparo">Necessita Manutenção / Reparo</option>
+            <option value="Danificado / Quebrado">Danificado / Quebrado</option>
           </select>
         </div>
 
@@ -16194,8 +16194,8 @@ function abrirModalEditarDadosContaMatriz(rowId) {
           <div>
             <label class="font-bold text-slate-700 block mb-1">Tipo de Fluxo</label>
             <select id="edit-mat-tipo" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-bold">
-              <option value="ENTRADA" ${item.tipo_fluxo === 'ENTRADA' ? 'selected' : ''}>🟢 Entrada (Receita)</option>
-              <option value="SAIDA" ${item.tipo_fluxo !== 'ENTRADA' ? 'selected' : ''}>🔴 Saída (Despesa)</option>
+              <option value="ENTRADA" ${item.tipo_fluxo === 'ENTRADA' ? 'selected' : ''}>Entrada (Receita)</option>
+              <option value="SAIDA" ${item.tipo_fluxo !== 'ENTRADA' ? 'selected' : ''}>Saída (Despesa)</option>
             </select>
           </div>
         </div>
@@ -22962,7 +22962,7 @@ function renderContasAPagar() {
   const selMin = document.getElementById('cp-ministerio');
   if (selMin && selMin.options.length === 0 && Array.isArray(STATE.ministerios)) {
     selMin.innerHTML = '<option value="">Geral da Igreja (Sem Ministério Específico)</option>' +
-      STATE.ministerios.map(m => `<option value="${m.id}">🏛️ ${escapeHtml(m.nome)}</option>`).join('');
+      STATE.ministerios.map(m => `<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
   }
 
   // Popula filtro dinâmico de Anos, Categorias e Ministérios em Contas a Pagar
@@ -22976,7 +22976,7 @@ function renderContasAPagar() {
       if (/^\d{4}$/.test(a)) anosSet.add(a);
     });
     const anosOrdenados = Array.from(anosSet).sort();
-    selAnoFiltro.innerHTML = '<option value="TODOS">🗓️ Todos os Anos</option>' +
+    selAnoFiltro.innerHTML = '<option value="TODOS">Todos os Anos</option>' +
       anosOrdenados.map(a => `<option value="${a}">${a}</option>`).join('');
     if (Array.from(selAnoFiltro.options).some(o => o.value === valAtualAno)) {
       selAnoFiltro.value = valAtualAno;
@@ -22987,7 +22987,7 @@ function renderContasAPagar() {
   if (selCatFiltro) {
     const valAtualCat = selCatFiltro.value || '';
     const cats = Array.from(new Set(listaCompleta.map(c => String(c.categoria || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    selCatFiltro.innerHTML = '<option value="">🏷️ Todas as Categorias</option>' +
+    selCatFiltro.innerHTML = '<option value="">Todas as Categorias</option>' +
       cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
     if (Array.from(selCatFiltro.options).some(o => o.value === valAtualCat)) {
       selCatFiltro.value = valAtualCat;
@@ -22997,9 +22997,9 @@ function renderContasAPagar() {
   const selMinFiltro = document.getElementById('cp-filtro-ministerio');
   if (selMinFiltro) {
     const valAtualMin = selMinFiltro.value || '';
-    const optsMin = ['<option value="">🏛️ Todos os Ministérios</option>', '<option value="GERAL">⛪ Geral da Igreja (Sem Ministério)</option>'];
+    const optsMin = ['<option value="">Todos os Ministérios</option>', '<option value="GERAL">Geral da Igreja (Sem Ministério)</option>'];
     if (Array.isArray(STATE.ministerios)) {
-      STATE.ministerios.forEach(m => optsMin.push(`<option value="${m.id}">🏛️ ${escapeHtml(m.nome)}</option>`));
+      STATE.ministerios.forEach(m => optsMin.push(`<option value="${m.id}">${escapeHtml(m.nome)}</option>`));
     }
     selMinFiltro.innerHTML = optsMin.join('');
     if (Array.from(selMinFiltro.options).some(o => o.value === valAtualMin)) {
