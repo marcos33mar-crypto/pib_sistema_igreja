@@ -9188,10 +9188,14 @@ function fecharModalCustom() {
 function switchSubTabPatrimonio(tab) {
   SUBTAB_PATRIMONIO_ATIVA = tab || 'inventario';
   const isInv = SUBTAB_PATRIMONIO_ATIVA === 'inventario';
+  const isEmp = SUBTAB_PATRIMONIO_ATIVA === 'emprestimos';
+  const isManut = SUBTAB_PATRIMONIO_ATIVA === 'manutencoes';
   const subInv = document.getElementById('subtab-pat-inventario');
   const subEmp = document.getElementById('subtab-pat-emprestimos');
+  const subManut = document.getElementById('subtab-pat-manutencoes');
   const pillInv = document.getElementById('tabpill-pat-inventario');
   const pillEmp = document.getElementById('tabpill-pat-emprestimos');
+  const pillManut = document.getElementById('tabpill-pat-manutencoes');
   const navInv = document.getElementById('subnav-pat-inventario');
   const navEmp = document.getElementById('subnav-pat-emprestimos');
   const desc = document.getElementById('subtab-pat-descricao');
@@ -9217,53 +9221,55 @@ function switchSubTabPatrimonio(tab) {
     }
   }
   if (subEmp) {
-    if (!isInv) {
+    if (isEmp) {
       subEmp.classList.remove('hidden');
       subEmp.style.display = '';
     } else {
       subEmp.classList.add('hidden');
     }
   }
+  if (subManut) {
+    if (isManut) {
+      subManut.classList.remove('hidden');
+      subManut.style.display = '';
+    } else {
+      subManut.classList.add('hidden');
+    }
+  }
+
+  const clsAtivo = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-2 cursor-pointer';
+  const clsInativo = 'px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer';
 
   // Atualiza as abas superiores (pills)
-  if (pillInv) {
-    pillInv.className = isInv 
-      ? 'px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-2 cursor-pointer'
-      : 'px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer';
-  }
-  if (pillEmp) {
-    pillEmp.className = !isInv 
-      ? 'px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center gap-2 cursor-pointer'
-      : 'px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer';
-  }
+  if (pillInv) pillInv.className = isInv ? clsAtivo : clsInativo;
+  if (pillEmp) pillEmp.className = isEmp ? clsAtivo : clsInativo;
+  if (pillManut) pillManut.className = isManut ? clsAtivo : clsInativo;
 
   // Atualiza o submenu lateral
   if (navInv) {
-    if (isInv) {
-      navInv.classList.add('active');
-    } else {
-      navInv.classList.remove('active');
-    }
+    if (isInv) navInv.classList.add('active');
+    else navInv.classList.remove('active');
   }
   if (navEmp) {
-    if (!isInv) {
-      navEmp.classList.add('active');
-    } else {
-      navEmp.classList.remove('active');
-    }
+    if (isEmp) navEmp.classList.add('active');
+    else navEmp.classList.remove('active');
   }
 
   if (desc) {
-    desc.textContent = isInv 
-      ? 'Gerencie bens materiais, tombamentos e localização por ministério'
-      : 'Controle de saídas, aprovação de responsáveis, retiradas e devoluções reversas';
+    desc.textContent = isInv
+      ? 'Gerencie bens materiais, tombamentos, fotos, garantias e localização por ministério'
+      : isEmp
+        ? 'Controle de saídas, aprovação de responsáveis, retiradas e devoluções reversas'
+        : 'Manutenções preventivas e corretivas, histórico técnico, garantias e alertas de revisão';
   }
 
   // Renderiza a tela ativa
   if (isInv) {
     renderPatrimonioEUsuarios();
-  } else {
+  } else if (isEmp) {
     renderPatrimonioEmprestimos();
+  } else {
+    renderPatrimonioManutencoes();
   }
 }
 
@@ -9372,6 +9378,14 @@ function renderPatrimonioEUsuarios() {
         const qtd = Number(p.quantidade || 1);
         const val = Number(p.valor_aquisicao || 0);
 
+        const hojeIso = new Date().toISOString().slice(0, 10);
+        const daqui30Iso = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        const proxManut = (p.proxima_manutencao || '').slice(0, 10);
+        const manutAtrasada = proxManut && proxManut < hojeIso;
+        const manutProxima = proxManut && proxManut >= hojeIso && proxManut <= daqui30Iso;
+        const garAte = (p.garantia_ate || '').slice(0, 10);
+        const garantiaAtiva = garAte && garAte >= hojeIso;
+
         return `
           <tr class="hover:bg-slate-50 transition border-b border-slate-100">
             <td class="py-3 px-3">
@@ -9381,8 +9395,11 @@ function renderPatrimonioEUsuarios() {
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <strong class="text-slate-900 text-xs">${escapeHtml(p.item)}</strong>
                     ${p.situacao ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${String(p.situacao).toLowerCase().includes('inutil') ? 'bg-rose-100 text-rose-800' : String(p.situacao).toLowerCase().includes('estoque') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(p.situacao)}</span>` : ''}
+                    ${p.tem_foto ? `<button type="button" onclick="verFotoPatrimonioModal(${p.id})" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer" title="Ver foto do bem">📷 Foto</button>` : ''}
+                    ${manutAtrasada ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200" title="Manutenção prevista para ${formatDateBR(proxManut)}">🚨 Manut. Atrasada</span>` : manutProxima ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200" title="Manutenção prevista para ${formatDateBR(proxManut)}">⚠️ Revisão ${formatDateBR(proxManut)}</span>` : ''}
                   </div>
-                  ${(p.data_compra || p.nota_fiscal) ? `<div class="text-[10px] text-slate-500 mt-0.5">${p.data_compra ? `Compra: ${formatDateBR(p.data_compra)}` : ''}${p.data_compra && p.nota_fiscal ? ' • ' : ''}${p.nota_fiscal ? `NF: ${escapeHtml(p.nota_fiscal)}` : ''}</div>` : ''}
+                  ${(p.marca_modelo || p.numero_serie) ? `<div class="text-[10px] text-slate-600 mt-0.5">${p.marca_modelo ? `Modelo: <strong>${escapeHtml(p.marca_modelo)}</strong>` : ''}${p.marca_modelo && p.numero_serie ? ' • ' : ''}${p.numero_serie ? `S/N: <span class="font-mono">${escapeHtml(p.numero_serie)}</span>` : ''}</div>` : ''}
+                  ${(p.data_compra || p.nota_fiscal || garAte) ? `<div class="text-[10px] text-slate-500 mt-0.5">${p.data_compra ? `Compra: ${formatDateBR(p.data_compra)}` : ''}${p.data_compra && p.nota_fiscal ? ' • ' : ''}${p.nota_fiscal ? `NF: ${escapeHtml(p.nota_fiscal)}` : ''}${garAte ? `${(p.data_compra || p.nota_fiscal) ? ' • ' : ''}<span class="${garantiaAtiva ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">Garantia: ${formatDateBR(garAte)}</span>` : ''}</div>` : ''}
                   ${p.observacoes ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(p.observacoes)}</div>` : ''}
                   ${empAtivo ? `
                     <div class="mt-1 flex items-center gap-1.5 flex-wrap">
@@ -9435,6 +9452,9 @@ function renderPatrimonioEUsuarios() {
                     <span>📦</span> Emprestar
                   </button>
                 `}
+                <button onclick="abrirModalManutencaoPatrimonio(${p.id})" class="px-2 py-1 bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-800 border border-amber-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1 whitespace-nowrap cursor-pointer" title="Registrar manutenção preventiva ou corretiva">
+                  <span>🔧</span> Manut.
+                </button>
                 <button onclick="editarPatrimonio(${p.id})" class="px-2 py-1 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1 whitespace-nowrap cursor-pointer" title="Editar dados deste bem">
                   <span>✏️</span> Editar
                 </button>
@@ -9451,6 +9471,7 @@ function renderPatrimonioEUsuarios() {
 
   renderUsuarios();
   renderPatrimonioEmprestimos();
+  renderPatrimonioManutencoes();
 }
 
 function atualizarPreviewValorUnitarioPatrimonio() {
@@ -9562,20 +9583,54 @@ function editarPatrimonio(id) {
           </div>
 
           <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">4. Dados de Aquisição e Observações</div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">4. Dados Técnicos, Nota Fiscal, Garantia e Manutenção</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-bold text-slate-700 block mb-1">Data de Compra</label>
-                <input type="date" id="edit-pat-data-compra" value="${escapeHtml(dataCompraIso)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                <label class="text-xs font-bold text-slate-700 block mb-1">Marca / Modelo</label>
+                <input type="text" id="edit-pat-modelo" value="${escapeHtml(p.marca_modelo || '')}" placeholder="Ex: Yamaha MG16XU" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
               </div>
               <div>
-                <label class="text-xs font-bold text-slate-700 block mb-1">Nota Fiscal</label>
-                <input type="text" id="edit-pat-nf" value="${escapeHtml(p.nota_fiscal || '')}" placeholder="Número da NF" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                <label class="text-xs font-bold text-slate-700 block mb-1">Número de Série (S/N)</label>
+                <input type="text" id="edit-pat-serie" value="${escapeHtml(p.numero_serie || '')}" placeholder="Ex: SN-98421A" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-mono text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Data de Compra</label>
+                <input type="date" id="edit-pat-data-compra" value="${escapeHtml(dataCompraIso)}" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Nota Fiscal (Número)</label>
+                <input type="text" id="edit-pat-nf" value="${escapeHtml(p.nota_fiscal || '')}" placeholder="Número da NF" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Chave de Acesso NF-e (44 dígitos)</label>
+                <input type="text" id="edit-pat-nf-chave" value="${escapeHtml(p.nf_chave || '')}" placeholder="Opcional" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-mono text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Garantia Até</label>
+                <input type="date" id="edit-pat-garantia" value="${escapeHtml((p.garantia_ate || '').slice(0, 10))}" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Próxima Manutenção Preventiva</label>
+                <input type="date" id="edit-pat-prox-manut" value="${escapeHtml((p.proxima_manutencao || '').slice(0, 10))}" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Intervalo Preventiva (dias)</label>
+                <input type="number" min="0" id="edit-pat-intervalo" value="${escapeHtml(String(p.intervalo_manutencao_dias || 0))}" placeholder="Ex: 180" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-200">
+              <label class="text-xs font-bold text-slate-700 block mb-1">Foto do Bem Patrimonial</label>
+              <div class="flex flex-wrap items-center gap-3">
+                <div id="edit-pat-foto-preview" class="text-[11px] text-slate-400">
+                  ${p.tem_foto ? 'Carregando foto salva...' : 'Nenhuma foto cadastrada.'}
+                </div>
+                <input type="file" id="edit-pat-foto" accept="image/*" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white text-[11px]" />
+                ${p.tem_foto ? `<label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-700 cursor-pointer"><input type="checkbox" id="edit-pat-remover-foto" class="rounded" /> Remover foto atual</label>` : ''}
               </div>
             </div>
             <div>
               <label class="text-xs font-bold text-slate-700 block mb-1">Observações / Detalhes</label>
-              <textarea id="edit-pat-obs" rows="2" placeholder="Detalhes adicionais, número de série, marca/modelo, histórico..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">${escapeHtml(p.observacoes || '')}</textarea>
+              <textarea id="edit-pat-obs" rows="2" placeholder="Detalhes adicionais, histórico..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">${escapeHtml(p.observacoes || '')}</textarea>
             </div>
           </div>
         </div>
@@ -9588,11 +9643,29 @@ function editarPatrimonio(id) {
     </div>
   `;
   abrirModalCustom(html, false, 'medio');
+  if (p.tem_foto) {
+    fetch(`/api/patrimonio/foto?id=${id}`)
+      .then(r => r.json())
+      .then(d => {
+        const box = document.getElementById('edit-pat-foto-preview');
+        if (box && d && d.ok && d.foto_base64) {
+          box.innerHTML = `<img src="${d.foto_base64}" alt="Foto" class="w-20 h-20 object-cover rounded-xl border border-slate-300 shadow-sm cursor-pointer" onclick="verFotoPatrimonioModal(${id})" />`;
+        } else if (box) {
+          box.textContent = 'Sem foto.';
+        }
+      })
+      .catch(() => {});
+  }
 }
 
 async function salvarEdicaoPatrimonio(e, id) {
   e.preventDefault();
-  const res = await apiPost('/api/patrimonio/atualizar', {
+  const fotoInput = document.getElementById('edit-pat-foto');
+  let fotoBase64 = '';
+  if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+    fotoBase64 = await comprimirImagemBase64(fotoInput.files[0], 700);
+  }
+  const payload = {
     id,
     codigo: document.getElementById('edit-pat-codigo')?.value || '',
     item: document.getElementById('edit-pat-item')?.value || '',
@@ -9605,14 +9678,214 @@ async function salvarEdicaoPatrimonio(e, id) {
     responsavel: document.getElementById('edit-pat-resp')?.value || '',
     data_compra: document.getElementById('edit-pat-data-compra')?.value || '',
     nota_fiscal: document.getElementById('edit-pat-nf')?.value || '',
+    nf_chave: document.getElementById('edit-pat-nf-chave')?.value || '',
+    marca_modelo: document.getElementById('edit-pat-modelo')?.value || '',
+    numero_serie: document.getElementById('edit-pat-serie')?.value || '',
+    garantia_ate: document.getElementById('edit-pat-garantia')?.value || '',
+    proxima_manutencao: document.getElementById('edit-pat-prox-manut')?.value || '',
+    intervalo_manutencao_dias: parseInt(document.getElementById('edit-pat-intervalo')?.value || '0', 10) || 0,
+    remover_foto: Boolean(document.getElementById('edit-pat-remover-foto')?.checked),
     observacoes: document.getElementById('edit-pat-obs')?.value || ''
-  });
+  };
+  if (fotoBase64) payload.foto_base64 = fotoBase64;
+  const res = await apiPost('/api/patrimonio/atualizar', payload);
   if (res && res.ok) {
     fecharModalCustom();
     showLiveToast('✅ Bem patrimonial atualizado com sucesso!');
     fetchBootstrap();
   } else {
     alert((res && res.mensagem) || 'Erro ao atualizar bem patrimonial.');
+  }
+}
+
+function comprimirImagemBase64(file, maxW = 700) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => resolve('');
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+async function verFotoPatrimonioModal(patId) {
+  const p = (APP_DATA.patrimonio || []).find(x => x.id === patId);
+  abrirModalCustom(`<div class="p-6 text-center text-xs text-slate-500">Carregando imagem do bem...</div>`, false, 'medio');
+  try {
+    const res = await fetch(`/api/patrimonio/foto?id=${patId}`);
+    const data = await res.json();
+    if (!data || !data.ok || !data.foto_base64) {
+      abrirModalCustom(`<div class="p-6 text-center text-xs text-slate-500">Nenhuma foto encontrada para este bem.</div>`, false, 'medio');
+      return;
+    }
+    abrirModalCustom(`
+      <div class="p-5 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">📷 ${escapeHtml(p ? p.item : 'Foto do Bem')}</h3>
+            ${p && (p.marca_modelo || p.numero_serie) ? `<div class="text-[11px] text-slate-500">${escapeHtml(p.marca_modelo || '')} ${p.numero_serie ? '• S/N: ' + escapeHtml(p.numero_serie) : ''}</div>` : ''}
+          </div>
+          <button type="button" onclick="fecharModalCustom()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">Fechar</button>
+        </div>
+        <div class="flex justify-center bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <img src="${data.foto_base64}" alt="Foto do bem" class="max-h-[70vh] rounded-xl shadow object-contain" />
+        </div>
+      </div>
+    `, false, 'medio');
+  } catch (err) {
+    abrirModalCustom(`<div class="p-6 text-center text-xs text-rose-600">Erro ao carregar imagem.</div>`, false, 'medio');
+  }
+}
+
+function abrirModalManutencaoPatrimonio(patId) {
+  switchSubTabPatrimonio('manutencoes');
+  const sel = document.getElementById('manut-pat-id');
+  if (sel) sel.value = String(patId);
+  const dt = document.getElementById('manut-data');
+  if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+  const desc = document.getElementById('manut-descricao');
+  if (desc) desc.focus();
+}
+
+async function salvarManutencaoPatrimonio(e) {
+  e.preventDefault();
+  const payload = {
+    patrimonio_id: document.getElementById('manut-pat-id')?.value,
+    tipo: document.getElementById('manut-tipo')?.value || 'Preventiva',
+    data_manutencao: document.getElementById('manut-data')?.value,
+    custo: parseFloat(document.getElementById('manut-custo')?.value || '0') || 0,
+    fornecedor: document.getElementById('manut-fornecedor')?.value || '',
+    proxima_manutencao: document.getElementById('manut-proxima')?.value || '',
+    descricao: document.getElementById('manut-descricao')?.value || '',
+    novo_estado: document.getElementById('manut-novo-estado')?.value || '',
+    responsavel: CURRENT_OPERATOR ? CURRENT_OPERATOR.nome : 'Sistema'
+  };
+  const res = await apiPost('/api/patrimonio/manutencao', payload);
+  if (res && res.ok) {
+    e.target.reset();
+    const dt = document.getElementById('manut-data');
+    if (dt) dt.value = new Date().toISOString().slice(0, 10);
+    showLiveToast('🔧 Manutenção registrada com sucesso!');
+    fetchBootstrap();
+  } else {
+    alert((res && res.mensagem) || 'Erro ao registrar manutenção.');
+  }
+}
+
+async function excluirManutencaoPatrimonio(id) {
+  if (!confirm('Deseja excluir este registro de manutenção do histórico?')) return;
+  const operador = CURRENT_OPERATOR ? CURRENT_OPERATOR.nome : 'Administrador';
+  const res = await fetch(`/api/patrimonio/manutencao?id=${id}&operador=${encodeURIComponent(operador)}`, { method: 'DELETE' });
+  if (res.ok) {
+    showLiveToast('Registro de manutenção excluído.');
+    fetchBootstrap();
+  }
+}
+
+function renderPatrimonioManutencoes() {
+  const bens = APP_DATA.patrimonio || [];
+  const manuts = APP_DATA.patrimonio_manutencoes || [];
+  const hojeIso = new Date().toISOString().slice(0, 10);
+  const daqui30Iso = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
+  const atrasadas = bens.filter(b => b.proxima_manutencao && b.proxima_manutencao.slice(0, 10) < hojeIso);
+  const proximas = bens.filter(b => b.proxima_manutencao && b.proxima_manutencao.slice(0, 10) >= hojeIso && b.proxima_manutencao.slice(0, 10) <= daqui30Iso);
+  const garantias = bens.filter(b => b.garantia_ate && b.garantia_ate.slice(0, 10) >= hojeIso);
+  const custoTotal = manuts.reduce((acc, m) => acc + Number(m.custo || 0), 0);
+
+  const elAtr = document.getElementById('manut-kpi-atrasadas');
+  const elProx = document.getElementById('manut-kpi-proximas');
+  const elGar = document.getElementById('manut-kpi-garantias');
+  const elCusto = document.getElementById('manut-kpi-custo');
+  const badge = document.getElementById('pillbadge-pat-manutencoes');
+  if (elAtr) elAtr.textContent = String(atrasadas.length);
+  if (elProx) elProx.textContent = String(proximas.length);
+  if (elGar) elGar.textContent = String(garantias.length);
+  if (elCusto) elCusto.textContent = formatBRL(custoTotal);
+  if (badge) badge.textContent = String(atrasadas.length + proximas.length);
+
+  const alertasBox = document.getElementById('manut-alertas-box');
+  const alertasLista = document.getElementById('manut-alertas-lista');
+  const todosAlertas = [
+    ...atrasadas.map(b => ({ b, status: 'atrasada' })),
+    ...proximas.map(b => ({ b, status: 'proxima' }))
+  ];
+  if (alertasBox && alertasLista) {
+    if (todosAlertas.length === 0) {
+      alertasBox.classList.add('hidden');
+    } else {
+      alertasBox.classList.remove('hidden');
+      alertasLista.innerHTML = todosAlertas.map(({ b, status }) => `
+        <div class="p-3 rounded-xl border ${status === 'atrasada' ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'} flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold ${status === 'atrasada' ? 'text-rose-900' : 'text-amber-900'} truncate">${escapeHtml(b.item)}</div>
+            <div class="text-[10px] ${status === 'atrasada' ? 'text-rose-700' : 'text-amber-700'}">
+              ${status === 'atrasada' ? '🚨 Vencida em ' : '⚠️ Prevista para '}<strong>${formatDateBR(b.proxima_manutencao)}</strong>
+            </div>
+          </div>
+          <button type="button" onclick="abrirModalManutencaoPatrimonio(${b.id})" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-200 hover:bg-slate-100 shrink-0 cursor-pointer">
+            Registrar
+          </button>
+        </div>
+      `).join('');
+    }
+  }
+
+  const selPat = document.getElementById('manut-pat-id');
+  if (selPat) {
+    const valAtual = selPat.value;
+    selPat.innerHTML = '<option value="">Selecione o bem...</option>' + bens.map(b =>
+      `<option value="${b.id}">${b.codigo ? '[' + escapeHtml(b.codigo) + '] ' : ''}${escapeHtml(b.item)}</option>`
+    ).join('');
+    if (valAtual) selPat.value = valAtual;
+  }
+  const dtInput = document.getElementById('manut-data');
+  if (dtInput && !dtInput.value) dtInput.value = hojeIso;
+
+  const tbody = document.getElementById('tabela-patrimonio-manutencoes');
+  if (tbody) {
+    if (manuts.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhuma manutenção registrada até o momento.</td></tr>`;
+    } else {
+      tbody.innerHTML = manuts.map(m => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">${formatDateBR(m.data_manutencao)}</td>
+          <td class="py-3 px-4">
+            <strong class="text-slate-900">${escapeHtml(m.item_nome || 'Bem #' + m.patrimonio_id)}</strong>
+            ${m.item_codigo ? `<span class="ml-1 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(m.item_codigo)}</span>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.tipo === 'Corretiva' ? 'bg-rose-100 text-rose-800' : m.tipo === 'Preventiva' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(m.tipo)}</span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-slate-800">${escapeHtml(m.descricao)}</div>
+            ${m.fornecedor ? `<div class="text-[10px] text-slate-500">Técnico/Fornecedor: ${escapeHtml(m.fornecedor)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${formatBRL(m.custo || 0)}</td>
+          <td class="py-3 px-4 whitespace-nowrap text-slate-600">${m.proxima_manutencao ? formatDateBR(m.proxima_manutencao) : '-'}</td>
+          <td class="py-3 px-4 text-center">
+            <button type="button" onclick="excluirManutencaoPatrimonio(${m.id})" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg text-xs transition cursor-pointer" title="Excluir registro">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+    }
   }
 }
 
@@ -11495,6 +11768,11 @@ async function atualizarFrequenciaCelula(id) {
 
 async function salvarPatrimonio(e) {
   e.preventDefault();
+  const fotoEl = document.getElementById('pat-foto');
+  let fotoBase64 = '';
+  if (fotoEl && fotoEl.files && fotoEl.files[0]) {
+    fotoBase64 = await comprimirImagemBase64(fotoEl.files[0], 700);
+  }
   await apiPost('/api/patrimonio', {
     codigo: document.getElementById('pat-codigo').value,
     estado: document.getElementById('pat-estado').value,
@@ -11504,7 +11782,14 @@ async function salvarPatrimonio(e) {
     valor_aquisicao: document.getElementById('pat-valor').value || 0,
     responsavel: document.getElementById('pat-resp').value,
     quantidade: document.getElementById('pat-qtd')?.value || 1,
-    situacao: document.getElementById('pat-situacao')?.value || 'Em uso'
+    situacao: document.getElementById('pat-situacao')?.value || 'Em uso',
+    marca_modelo: document.getElementById('pat-modelo')?.value || '',
+    numero_serie: document.getElementById('pat-serie')?.value || '',
+    nota_fiscal: document.getElementById('pat-nf')?.value || '',
+    data_compra: document.getElementById('pat-data-compra')?.value || '',
+    garantia_ate: document.getElementById('pat-garantia')?.value || '',
+    proxima_manutencao: document.getElementById('pat-prox-manut')?.value || '',
+    foto_base64: fotoBase64
   });
   e.target.reset();
   fetchBootstrap();

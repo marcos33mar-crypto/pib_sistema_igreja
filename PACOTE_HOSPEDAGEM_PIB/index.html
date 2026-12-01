@@ -20891,6 +20891,10 @@
               <span>📦</span> Empréstimo de Bens
               <span id="pillbadge-pat-emprestimos" class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[10px] font-bold">0</span>
             </button>
+            <button type="button" onclick="switchSubTabPatrimonio('manutencoes')" id="tabpill-pat-manutencoes" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2">
+              <span>🔧</span> Manutenções & Alertas
+              <span id="pillbadge-pat-manutencoes" class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full text-[10px] font-bold">0</span>
+            </button>
           </div>
           <div class="text-xs text-slate-500 font-medium">
             <span id="subtab-pat-descricao">Gerencie bens materiais, tombamentos e localização por ministério</span>
@@ -20990,6 +20994,41 @@
                   </button>
                 </div>
               </div>
+              <details class="mt-3 pt-3 border-t border-slate-100">
+                <summary class="text-[11px] font-bold text-indigo-700 cursor-pointer hover:underline select-none">
+                  + Dados Técnicos, Nota Fiscal, Garantia, Manutenção e Foto do Bem (opcional)
+                </summary>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 mt-3 text-xs items-end">
+                  <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Marca / Modelo</label>
+                    <input type="text" id="pat-modelo" placeholder="Ex: Yamaha MG16XU" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Número de Série (S/N)</label>
+                    <input type="text" id="pat-serie" placeholder="Ex: SN-98421A" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500 font-mono">
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Nº Nota Fiscal</label>
+                    <input type="text" id="pat-nf" placeholder="Ex: NF 004512" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+                  </div>
+                  <div class="lg:col-span-1">
+                    <label class="font-bold text-slate-700 block mb-1">Data Compra</label>
+                    <input type="date" id="pat-data-compra" class="w-full border border-slate-300 rounded-xl px-2 py-2 outline-none focus:border-indigo-500">
+                  </div>
+                  <div class="lg:col-span-1">
+                    <label class="font-bold text-slate-700 block mb-1">Garantia Até</label>
+                    <input type="date" id="pat-garantia" class="w-full border border-slate-300 rounded-xl px-2 py-2 outline-none focus:border-indigo-500">
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Próx. Manutenção</label>
+                    <input type="date" id="pat-prox-manut" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+                  </div>
+                  <div class="lg:col-span-2">
+                    <label class="font-bold text-slate-700 block mb-1">Foto do Bem</label>
+                    <input type="file" id="pat-foto" accept="image/*" class="w-full border border-slate-300 rounded-xl px-2 py-1.5 bg-slate-50 text-[11px] file:mr-2 file:py-0.5 file:px-2 file:rounded-lg file:border-0 file:bg-indigo-100 file:text-indigo-700 file:font-bold">
+                  </div>
+                </div>
+              </details>
             </form>
           </div>
 
@@ -21164,14 +21203,125 @@
           </div>
         </div>
 
+        <!-- SUB-ABA 3: MANUTENÇÕES PREVENTIVAS, CORRETIVAS & ALERTAS -->
+        <div id="subtab-pat-manutencoes" class="space-y-5 hidden">
+          <!-- KPIs Manutenção & Garantias -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+              <div class="text-[11px] font-extrabold text-rose-600 uppercase tracking-wider">Manutenções Atrasadas</div>
+              <div id="manut-kpi-atrasadas" class="text-2xl font-black text-rose-700 mt-1">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Bens com data vencida</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+              <div class="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider">Próximas (30 dias)</div>
+              <div id="manut-kpi-proximas" class="text-2xl font-black text-amber-700 mt-1">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Revisões preventivas no radar</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+              <div class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">Garantias Ativas</div>
+              <div id="manut-kpi-garantias" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Bens cobertos por fabricante/NF</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Custo Total em Manutenções</div>
+              <div id="manut-kpi-custo" class="text-2xl font-black text-slate-900 mt-1">R$ 0,00</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Histórico acumulado registrado</div>
+            </div>
+          </div>
 
+          <!-- Painel de Alertas Ativos -->
+          <div id="manut-alertas-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 hidden">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+              <span>🚨</span> Alertas de Revisão & Manutenção Pendente
+            </h3>
+            <div id="manut-alertas-lista" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
 
+          <!-- Formulário Rápido de Registro de Manutenção -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">🔧</span>
+              Registrar Manutenção Preventiva ou Corretiva
+            </h3>
+            <form onsubmit="salvarManutencaoPatrimonio(event)" id="form-pat-manutencao" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+              <div class="lg:col-span-3">
+                <label class="font-bold text-slate-700 block mb-1">Bem Patrimonial *</label>
+                <select id="manut-pat-id" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold outline-none focus:border-indigo-500">
+                  <option value="">Selecione o bem...</option>
+                </select>
+              </div>
+              <div class="lg:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Tipo *</label>
+                <select id="manut-tipo" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+                  <option value="Preventiva">🛡️ Preventiva</option>
+                  <option value="Corretiva">🛠️ Corretiva</option>
+                  <option value="Limpeza/Calibracao">✨ Limpeza / Calibração</option>
+                </select>
+              </div>
+              <div class="lg:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Data *</label>
+                <input type="date" id="manut-data" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+              </div>
+              <div class="lg:col-span-1">
+                <label class="font-bold text-slate-700 block mb-1">Custo (R$)</label>
+                <input type="number" step="0.01" min="0" id="manut-custo" value="0" class="w-full border border-slate-300 rounded-xl px-2 py-2 outline-none focus:border-indigo-500">
+              </div>
+              <div class="lg:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Fornecedor / Técnico</label>
+                <input type="text" id="manut-fornecedor" placeholder="Ex: Refrigeração Silva" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+              </div>
+              <div class="lg:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Próx. Revisão (Opcional)</label>
+                <input type="date" id="manut-proxima" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+              </div>
+              <div class="lg:col-span-8">
+                <label class="font-bold text-slate-700 block mb-1">Descrição do Serviço Realizado *</label>
+                <input type="text" id="manut-descricao" required placeholder="Ex: Higienização completa, troca de filtro e recarga de gás" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
+              </div>
+              <div class="lg:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Novo Estado do Bem</label>
+                <select id="manut-novo-estado" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+                  <option value="">Manter atual</option>
+                  <option value="Ótimo">🟢 Ótimo</option>
+                  <option value="Bom">🔵 Bom</option>
+                  <option value="Regular">🟡 Regular</option>
+                  <option value="Danificado">🔴 Danificado</option>
+                </select>
+              </div>
+              <div class="lg:col-span-2">
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 px-3 rounded-xl transition cursor-pointer shadow-sm whitespace-nowrap">
+                  + Registrar Manutenção
+                </button>
+              </div>
+            </form>
+          </div>
 
-
-
-
-
-
+          <!-- Histórico de Manutenções -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">Histórico de Manutenções</h3>
+              <span class="text-[11px] text-slate-500">Ordenado da mais recente para a mais antiga</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-extrabold text-[11px] uppercase tracking-wider">
+                    <th class="py-3 px-4">Data</th>
+                    <th class="py-3 px-4">Bem Patrimonial</th>
+                    <th class="py-3 px-4">Tipo</th>
+                    <th class="py-3 px-4">Serviço / Fornecedor</th>
+                    <th class="py-3 px-4 text-right">Custo</th>
+                    <th class="py-3 px-4">Próx. Revisão</th>
+                    <th class="py-3 px-4 text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-patrimonio-manutencoes" class="divide-y divide-slate-100 bg-white">
+                  <!-- Renderizado via app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
 
       </section>
 
@@ -22622,7 +22772,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261130_v316_login_azul_max"></script>
+  <script src="/app.js?v=20261130_v317_patrimonio_manut_foto"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {

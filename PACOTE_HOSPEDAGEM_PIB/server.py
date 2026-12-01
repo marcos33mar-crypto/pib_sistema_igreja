@@ -1276,10 +1276,32 @@ def init_db():
             ("data_compra", "TEXT DEFAULT ''"),
             ("nota_fiscal", "TEXT DEFAULT ''"),
             ("observacoes", "TEXT DEFAULT ''"),
+            ("numero_serie", "TEXT DEFAULT ''"),
+            ("marca_modelo", "TEXT DEFAULT ''"),
+            ("garantia_ate", "TEXT DEFAULT ''"),
+            ("proxima_manutencao", "TEXT DEFAULT ''"),
+            ("intervalo_manutencao_dias", "INTEGER DEFAULT 0"),
+            ("foto_base64", "TEXT DEFAULT ''"),
+            ("nf_chave", "TEXT DEFAULT ''"),
         ]
         for col_name, col_type in novas_cols_pat:
             if col_name not in cols_pat:
                 cur.execute(f"ALTER TABLE patrimonio ADD COLUMN {col_name} {col_type}")
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS patrimonio_manutencoes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                patrimonio_id INTEGER NOT NULL,
+                tipo TEXT NOT NULL,
+                data_manutencao TEXT NOT NULL,
+                descricao TEXT NOT NULL,
+                fornecedor TEXT DEFAULT '',
+                custo REAL DEFAULT 0,
+                proxima_data TEXT DEFAULT '',
+                responsavel TEXT DEFAULT '',
+                criado_em TEXT DEFAULT ''
+            );
+        """)
 
         cur.execute(
             """CREATE TABLE IF NOT EXISTS extrato_apelidos (
@@ -3334,6 +3356,7 @@ def build_bootstrap_data(req_handler=None):
                 "config_alertas_verba": {},
                 "patrimonio": [],
                 "patrimonio_emprestimos": [],
+                "patrimonio_manutencoes": [],
                 "auditoria": [],
                 "atas": [],
                 "contas_pagar": [],
@@ -3556,27 +3579,19 @@ def build_bootstrap_data(req_handler=None):
 
 
 
-        patrimonio = [
-
-            dict(r)
-
-            for r in cur.execute(
-
-                """
-
-                SELECT p.*, min.nome as ministerio_nome
-
-                FROM patrimonio p
-
-                LEFT JOIN ministerios min ON p.ministerio_id = min.id
-
-                ORDER BY p.codigo ASC
-
-                """
-
-            ).fetchall()
-
-        ]
+        patrimonio = []
+        for r in cur.execute(
+            """
+            SELECT p.*, min.nome as ministerio_nome
+            FROM patrimonio p
+            LEFT JOIN ministerios min ON p.ministerio_id = min.id
+            ORDER BY p.codigo ASC
+            """
+        ).fetchall():
+            d_pat = dict(r)
+            d_pat["tem_foto"] = 1 if d_pat.get("foto_base64") else 0
+            d_pat.pop("foto_base64", None)
+            patrimonio.append(d_pat)
 
         patrimonio_emprestimos = [
             dict(r)
@@ -3587,6 +3602,19 @@ def build_bootstrap_data(req_handler=None):
                 LEFT JOIN patrimonio p ON pe.patrimonio_id = p.id
                 LEFT JOIN ministerios min ON p.ministerio_id = min.id
                 ORDER BY pe.id DESC
+                """
+            ).fetchall()
+        ]
+
+        patrimonio_manutencoes = [
+            dict(r)
+            for r in cur.execute(
+                """
+                SELECT pm.*, p.codigo as patrimonio_codigo, p.item as patrimonio_item, min.nome as ministerio_nome
+                FROM patrimonio_manutencoes pm
+                LEFT JOIN patrimonio p ON pm.patrimonio_id = p.id
+                LEFT JOIN ministerios min ON p.ministerio_id = min.id
+                ORDER BY pm.data_manutencao DESC, pm.id DESC
                 """
             ).fetchall()
         ]
@@ -3764,6 +3792,7 @@ def build_bootstrap_data(req_handler=None):
                 "config_alertas_verba": {},
                 "patrimonio": [],
                 "patrimonio_emprestimos": [],
+                "patrimonio_manutencoes": [],
                 "auditoria": [],
                 "atas": [],
                 "contas_pagar": [],
@@ -3790,6 +3819,7 @@ def build_bootstrap_data(req_handler=None):
             escalas = []
             patrimonio = []
             patrimonio_emprestimos = []
+            patrimonio_manutencoes = []
             auditoria = []
             atas = []
             contas_pagar = []
@@ -3810,6 +3840,7 @@ def build_bootstrap_data(req_handler=None):
             "config_alertas_verba": cfg_alertas_verba,
             "patrimonio": patrimonio,
             "patrimonio_emprestimos": patrimonio_emprestimos,
+            "patrimonio_manutencoes": patrimonio_manutencoes,
             "auditoria": auditoria,
             "atas": atas,
             "contas_pagar": contas_pagar,
@@ -4423,6 +4454,20 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
         if path == "/api/bootstrap":
             self.send_json(build_bootstrap_data(self))
             return
+
+        if path == "/api/patrimonio/foto":
+            auth_u = self.get_authenticated_user()
+            if not auth_u:
+                return self.send_json({"ok": False, "mensagem": "Autenticação necessária."}, 401)
+            if not usuario_tem_permissao_rota(auth_u, "GET", path):
+                return self.send_json({"ok": False, "mensagem": "Permissão insuficiente."}, 403)
+            qs = parse_qs(parsed.query)
+            pat_id = int(qs.get("id", [0])[0] or 0)
+            with db_lock:
+                conn = get_db()
+                row_f = conn.execute("SELECT foto_base64 FROM patrimonio WHERE id=?", (pat_id,)).fetchone()
+                conn.close()
+            return self.send_json({"ok": True, "foto_base64": row_f["foto_base64"] if row_f else ""})
 
         if path == "/api/fiscal/status":
             auth_u = self.get_authenticated_user()
@@ -7712,9 +7757,9 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
 
                     cur.execute(
 
-                        """INSERT INTO patrimonio (codigo, item, ministerio_id, localizacao, valor_aquisicao, estado, responsavel, quantidade, situacao, motivo_entrada, motivo_baixa, data_compra, nota_fiscal, observacoes)
+                        """INSERT INTO patrimonio (codigo, item, ministerio_id, localizacao, valor_aquisicao, estado, responsavel, quantidade, situacao, motivo_entrada, motivo_baixa, data_compra, nota_fiscal, observacoes, numero_serie, marca_modelo, garantia_ate, proxima_manutencao, intervalo_manutencao_dias, foto_base64, nf_chave)
 
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
 
                         (
 
@@ -7726,7 +7771,7 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
 
                             body["localizacao"],
 
-                            float(body.get("valor_aquisicao", 0)),
+                            float(body.get("valor_aquisicao", 0) or 0),
 
                             body.get("estado", "Bom"),
 
@@ -7745,6 +7790,20 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                             body.get("nota_fiscal", ""),
 
                             body.get("observacoes", ""),
+
+                            str(body.get("numero_serie", "") or "").strip(),
+
+                            str(body.get("marca_modelo", "") or "").strip(),
+
+                            str(body.get("garantia_ate", "") or "").strip(),
+
+                            str(body.get("proxima_manutencao", "") or "").strip(),
+
+                            int(body.get("intervalo_manutencao_dias", 0) or 0),
+
+                            str(body.get("foto_base64", "") or "").strip(),
+
+                            str(body.get("nf_chave", "") or "").strip(),
 
                         ),
 
@@ -7773,10 +7832,17 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     if not item_nome:
                         conn.close()
                         return self.send_json({"ok": False, "mensagem": "Informe a descrição do bem."}, 400)
+                    foto_nova = body.get("foto_base64")
+                    remover_foto = bool(body.get("remover_foto"))
+                    if remover_foto:
+                        cur.execute("UPDATE patrimonio SET foto_base64='' WHERE id=?", (pat_id,))
+                    elif isinstance(foto_nova, str) and foto_nova.strip():
+                        cur.execute("UPDATE patrimonio SET foto_base64=? WHERE id=?", (foto_nova.strip(), pat_id))
                     cur.execute(
                         """UPDATE patrimonio
                            SET codigo=?, item=?, ministerio_id=?, localizacao=?, valor_aquisicao=?, estado=?, responsavel=?,
-                               quantidade=?, situacao=?, data_compra=?, nota_fiscal=?, observacoes=?
+                               quantidade=?, situacao=?, data_compra=?, nota_fiscal=?, observacoes=?,
+                               numero_serie=?, marca_modelo=?, garantia_ate=?, proxima_manutencao=?, intervalo_manutencao_dias=?, nf_chave=?
                            WHERE id=?""",
                         (
                             str(body.get("codigo", "")).strip(),
@@ -7791,6 +7857,12 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                             str(body.get("data_compra", "")).strip(),
                             str(body.get("nota_fiscal", "")).strip(),
                             str(body.get("observacoes", "")).strip(),
+                            str(body.get("numero_serie", "") or "").strip(),
+                            str(body.get("marca_modelo", "") or "").strip(),
+                            str(body.get("garantia_ate", "") or "").strip(),
+                            str(body.get("proxima_manutencao", "") or "").strip(),
+                            int(body.get("intervalo_manutencao_dias", 0) or 0),
+                            str(body.get("nf_chave", "") or "").strip(),
                             pat_id,
                         ),
                     )
@@ -7799,6 +7871,45 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     conn.close()
                     broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} atualizou o item patrimonial {item_nome}."})
                     return self.send_json({"ok": True})
+
+                elif path == "/api/patrimonio/manutencao":
+                    pat_id = int(body.get("patrimonio_id", 0))
+                    tipo_m = str(body.get("tipo") or "Preventiva").strip()
+                    dt_m = str(body.get("data_manutencao") or agora_brasilia().strftime("%Y-%m-%d")).strip()
+                    desc_m = str(body.get("descricao") or "").strip()
+                    forn_m = str(body.get("fornecedor") or "").strip()
+                    custo_m = parse_moeda(body.get("custo", 0))
+                    prox_m = str(body.get("proxima_data") or "").strip()
+                    if not pat_id or not desc_m:
+                        conn.close()
+                        return self.send_json({"ok": False, "mensagem": "Selecione o bem e descreva o serviço realizado."}, 400)
+                    row_p = cur.execute("SELECT item, intervalo_manutencao_dias FROM patrimonio WHERE id=?", (pat_id,)).fetchone()
+                    if not row_p:
+                        conn.close()
+                        return self.send_json({"ok": False, "mensagem": "Bem patrimonial não encontrado."}, 404)
+                    if not prox_m and int(row_p["intervalo_manutencao_dias"] or 0) > 0:
+                        try:
+                            dt_base = datetime.strptime(dt_m[:10], "%Y-%m-%d")
+                            prox_m = (dt_base + timedelta(days=int(row_p["intervalo_manutencao_dias"]))).strftime("%Y-%m-%d")
+                        except Exception:
+                            pass
+                    cur.execute(
+                        """INSERT INTO patrimonio_manutencoes
+                           (patrimonio_id, tipo, data_manutencao, descricao, fornecedor, custo, proxima_data, responsavel, criado_em)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (pat_id, tipo_m, dt_m, desc_m, forn_m, custo_m, prox_m, operador, agora_brasilia().strftime("%d/%m/%Y %H:%M")),
+                    )
+                    if prox_m:
+                        cur.execute("UPDATE patrimonio SET proxima_manutencao=? WHERE id=?", (prox_m, pat_id))
+                    if body.get("marcar_em_manutencao"):
+                        cur.execute("UPDATE patrimonio SET estado='Em Manutenção' WHERE id=?", (pat_id,))
+                    elif body.get("concluir_para_bom"):
+                        cur.execute("UPDATE patrimonio SET estado='Bom' WHERE id=?", (pat_id,))
+                    log_auditoria(conn, operador, "Patrimônio", f"Manutenção {tipo_m}", f"Registrou manutenção em '{row_p['item']}': {desc_m} (R$ {custo_m:,.2f})")
+                    conn.commit()
+                    conn.close()
+                    broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} registrou manutenção em '{row_p['item']}'."})
+                    return self.send_json({"ok": True, "mensagem": "Manutenção registrada com sucesso!"})
 
                 elif path == "/api/patrimonio/estado":
 
@@ -9206,6 +9317,8 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                 "/api/patrimonio": ("patrimonio", "Patrimônio", "Baixa de Patrimônio"),
 
                 "/api/patrimonio/emprestimo": ("patrimonio_emprestimos", "Patrimônio", "Exclusão de Registro de Empréstimo"),
+
+                "/api/patrimonio/manutencao": ("patrimonio_manutencoes", "Patrimônio", "Exclusão de Registro de Manutenção"),
 
                 "/api/voluntarios": ("membro_ministerio", "Ministérios", "Desvínculo de Voluntário"),
 
