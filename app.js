@@ -9461,13 +9461,13 @@ function renderPatrimonioEUsuarios() {
                     <span>📦</span> Emprestar
                   </button>
                 `}
-                <button onclick="abrirModalManutencaoPatrimonio(${p.id})" class="px-2 py-1 bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-800 border border-amber-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1 whitespace-nowrap cursor-pointer" title="Registrar manutenção preventiva ou corretiva">
-                  <span>🔧</span> Manut.
+                <button onclick="abrirModalManutencaoPatrimonio(${p.id})" class="p-1.5 bg-amber-50 hover:bg-amber-600 hover:text-white text-amber-800 border border-amber-200 rounded-lg text-xs transition cursor-pointer" title="Registrar manutenção preventiva ou corretiva">
+                  🔧
                 </button>
-                <button onclick="editarPatrimonio(${p.id})" class="px-2 py-1 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold transition flex items-center gap-1 whitespace-nowrap cursor-pointer" title="Editar dados deste bem">
-                  <span>✏️</span> Editar
+                <button onclick="editarPatrimonio(${p.id})" class="p-1.5 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 border border-slate-200 rounded-lg text-xs transition cursor-pointer" title="Editar dados deste bem">
+                  ✏️
                 </button>
-                <button onclick="excluirItemPatrimonio(${p.id})" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg text-xs transition" title="Excluir do Inventário">
+                <button onclick="excluirItemPatrimonio(${p.id})" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg text-xs transition cursor-pointer" title="Excluir do Inventário">
                   🗑️
                 </button>
               </div>

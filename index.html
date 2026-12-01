@@ -6989,7 +6989,7 @@
 
 
 
-                <div class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2.5 transition-all">
+                <div class="p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl space-y-2.5 transition-all">
 
 
 
@@ -20932,17 +20932,20 @@
             </div>
           </div>
 
-          <!-- FORMULÁRIO HORIZONTAL COMPACTO NO TOPO -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 class="font-extrabold text-slate-900 text-base">Cadastrar Bem Patrimonial</h3>
-                <p class="text-xs text-slate-500">Controle de equipamentos de som, instrumentos, projetores e móveis por setor</p>
+          <!-- FORMULÁRIO HORIZONTAL COMPACTO NO TOPO (RECOLHIDO POR PADRÃO PARA PRIORIZAR A LISTA) -->
+          <details id="painel-cadastro-patrimonio" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <summary class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer select-none list-none">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-black">+</span>
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-sm">Cadastrar Bem Patrimonial</h3>
+                  <p class="text-[11px] text-slate-500">Clique para expandir o formulário de tombamento, NF, garantia e foto</p>
+                </div>
               </div>
-              <span class="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full border border-indigo-200 w-fit">Novo Item</span>
-            </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 w-fit">Expandir Cadastro</span>
+            </summary>
 
-            <form onsubmit="salvarPatrimonio(event)" autocomplete="off" class="space-y-3 text-xs">
+            <form onsubmit="salvarPatrimonio(event)" autocomplete="off" class="space-y-3 text-xs mt-4 pt-3 border-t border-slate-100">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
                 <div class="lg:col-span-2">
                   <label class="font-bold text-slate-700 block mb-1">Código</label>
@@ -21034,7 +21037,7 @@
                 </div>
               </details>
             </form>
-          </div>
+          </details>
 
           <!-- INVENTÁRIO EM LARGURA TOTAL COM FILTROS -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
@@ -21458,15 +21461,10 @@
             </button>
           </div>
 
-          <!-- Banner Informativo de Segurança -->
-          <div class="p-4 bg-amber-50/90 border border-amber-200 rounded-2xl flex items-start gap-3.5 text-amber-950 text-xs mb-6 shadow-xs">
-            <span class="text-2xl shrink-0 leading-none">🛡️</span>
-            <div>
-              <strong class="font-extrabold text-amber-900 block text-sm">Diretriz de Segurança PIB: Permissões Individuais Desmarcadas por Padrão</strong>
-              <p class="text-amber-800 mt-0.5 leading-relaxed">
-                Ao cadastrar um novo usuário, <strong>nenhuma opção vem flegada por padrão</strong>. Marque exclusivamente os módulos e relatórios que este operador está autorizado a acessar. Caso a senha inicial não seja preenchida, o sistema atribuirá <strong>123456</strong>, com troca obrigatória exigida já no primeiro acesso (letras, números e caracteres especiais).
-              </p>
-            </div>
+          <!-- Nota Compacta de Segurança -->
+          <div class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2.5 text-slate-600 text-xs mb-5">
+            <span class="text-base shrink-0">🛡️</span>
+            <span>Permissões individuais iniciam desmarcadas por padrão. Senha inicial em branco define <strong>123456</strong> com troca obrigatória no 1º acesso.</span>
           </div>
 
           <form onsubmit="salvarUsuario(event)" class="space-y-6 text-xs">
@@ -21534,7 +21532,7 @@
                   </p>
                 </div>
 
-                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/90 border border-amber-300 hover:border-amber-400 transition cursor-pointer">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition cursor-pointer">
                   <input type="checkbox" id="ctrl-editar-planilha" class="mt-0.5 w-4 h-4 text-amber-600 rounded border-amber-400 focus:ring-amber-500" />
                   <div>
                     <span class="font-extrabold text-amber-950 block text-xs">🔑 Liberar Edição Direta da Planilha Mensal (Sem Trava de Senha)</span>
@@ -22776,7 +22774,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261130_v320_ui_limpa_emojis"></script>
+  <script src="/app.js?v=20261130_v321_ui_limpa_completa"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {
