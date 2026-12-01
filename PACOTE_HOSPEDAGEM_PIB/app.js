@@ -2653,7 +2653,7 @@ async function fetchBootstrap() {
   isFetchingBootstrap = true;
 
   try {
-    const qsAtual = window.location.search || '';
+    const qsAtual = window.location.search || (window._sessaoAssembleiaAtiva ? '?modo=assembleia' : '');
     const sep = qsAtual ? '&' : '?';
     const res = await fetch('/api/bootstrap' + qsAtual + sep + '_t=' + Date.now());
     const data = await res.json();
@@ -2693,24 +2693,28 @@ async function fetchBootstrap() {
 
       if (!window._listenersSaidaProjecaoRegistrados) {
         window._listenersSaidaProjecaoRegistrados = true;
-        // Se o usuário tocar no botão "Voltar" do celular, encerra completamente a projeção
+        // Se o usuário tocar no botão "Voltar" do celular, encerra a projeção
         window.addEventListener('popstate', () => {
           if (window._sessaoAssembleiaAtiva || document.body.classList.contains('modo-assembleia-celular')) {
             encerrarProjecaoAssembleia();
           }
         });
-        // Se o usuário minimizar o navegador, trocar de aplicativo ou sair da tela no celular, encerra completamente a projeção
+        // Mantém a tela do celular ativa (Wake Lock) e reativa caso o usuário bloqueie e desbloqueie a tela
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'hidden' && (window._sessaoAssembleiaAtiva || document.body.classList.contains('modo-assembleia-celular'))) {
-            encerrarProjecaoAssembleia();
-          }
-        });
-        window.addEventListener('pagehide', () => {
-          if (window._sessaoAssembleiaAtiva || document.body.classList.contains('modo-assembleia-celular')) {
-            encerrarProjecaoAssembleia();
+          if (document.visibilityState === 'visible' && window._sessaoAssembleiaAtiva) {
+            try {
+              if (navigator.wakeLock && navigator.wakeLock.request) {
+                navigator.wakeLock.request('screen').then(wl => { window._kairosWakeLock = wl; }).catch(() => {});
+              }
+            } catch (e) {}
           }
         });
       }
+      try {
+        if (navigator.wakeLock && navigator.wakeLock.request) {
+          navigator.wakeLock.request('screen').then(wl => { window._kairosWakeLock = wl; }).catch(() => {});
+        }
+      } catch (e) {}
     }
 
     // Se o usuário já encerrou/saiu da projeção no celular e não leu o QR Code novamente, mantém bloqueado
