@@ -9198,6 +9198,7 @@ function switchSubTabPatrimonio(tab) {
   const pillManut = document.getElementById('tabpill-pat-manutencoes');
   const navInv = document.getElementById('subnav-pat-inventario');
   const navEmp = document.getElementById('subnav-pat-emprestimos');
+  const navManut = document.getElementById('subnav-pat-manutencoes');
   const desc = document.getElementById('subtab-pat-descricao');
   const subMenu = document.getElementById('submenu-patrimonio');
   const seta = document.getElementById('seta-subnav-patrimonio');
@@ -9253,6 +9254,10 @@ function switchSubTabPatrimonio(tab) {
   if (navEmp) {
     if (isEmp) navEmp.classList.add('active');
     else navEmp.classList.remove('active');
+  }
+  if (navManut) {
+    if (isManut) navManut.classList.add('active');
+    else navManut.classList.remove('active');
   }
 
   if (desc) {
@@ -9815,11 +9820,14 @@ function renderPatrimonioManutencoes() {
   const elGar = document.getElementById('manut-kpi-garantias');
   const elCusto = document.getElementById('manut-kpi-custo');
   const badge = document.getElementById('pillbadge-pat-manutencoes');
+  const subBadge = document.getElementById('subbadge-pat-manutencoes');
   if (elAtr) elAtr.textContent = String(atrasadas.length);
   if (elProx) elProx.textContent = String(proximas.length);
   if (elGar) elGar.textContent = String(garantias.length);
   if (elCusto) elCusto.textContent = formatBRL(custoTotal);
-  if (badge) badge.textContent = String(atrasadas.length + proximas.length);
+  const totalAlertasManut = String(atrasadas.length + proximas.length);
+  if (badge) badge.textContent = totalAlertasManut;
+  if (subBadge) subBadge.textContent = totalAlertasManut;
 
   const alertasBox = document.getElementById('manut-alertas-box');
   const alertasLista = document.getElementById('manut-alertas-lista');
