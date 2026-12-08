@@ -21251,14 +21251,16 @@
             </h3>
             <form onsubmit="salvarManutencaoPatrimonio(event)" id="form-pat-manutencao" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
               <div class="lg:col-span-3">
-                <label class="font-bold text-slate-700 block mb-1">Bem Patrimonial *</label>
-                <select id="manut-pat-id" onchange="aoSelecionarBemManutencao(this.value)" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold outline-none focus:border-indigo-500">
-                  <option value="">Selecione o bem...</option>
+                <label class="font-bold text-slate-700 block mb-1">Bem Patrimonial (Opcional p/ reparo predial)</label>
+                <select id="manut-pat-id" onchange="aoSelecionarBemManutencao(this.value)" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold outline-none focus:border-indigo-500">
+                  <option value="0">— Reparo Predial / Item Não Tombado —</option>
                 </select>
               </div>
               <div class="lg:col-span-2">
                 <label class="font-bold text-slate-700 block mb-1">Tipo *</label>
                 <select id="manut-tipo" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+                  <option value="Pequeno Reparo / Predial">Pequeno Reparo / Predial</option>
+                  <option value="Substituição de Item / Móvel">Substituição de Item / Móvel</option>
                   <option value="Preventiva">Preventiva</option>
                   <option value="Corretiva">Corretiva</option>
                   <option value="Limpeza/Calibracao">Limpeza / Calibração</option>
@@ -21309,9 +21311,24 @@
 
           <!-- Histórico de Manutenções -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-slate-800">Histórico de Manutenções</h3>
-              <span class="text-[11px] text-slate-500">Ordenado da mais recente para a mais antiga</span>
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-800">Histórico de Manutenções & Pequenos Reparos</h3>
+                <span class="text-[11px] text-slate-500">Ordenado da mais recente para a mais antiga</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <select id="filtro-manut-setor" onchange="renderPatrimonioManutencoes()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold text-slate-700">
+                  <option value="">Todos os Setores</option>
+                </select>
+                <select id="filtro-manut-tipo" onchange="renderPatrimonioManutencoes()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold text-slate-700">
+                  <option value="">Todos os Tipos</option>
+                  <option value="Pequeno Reparo / Predial">Pequeno Reparo / Predial</option>
+                  <option value="Substituição de Item / Móvel">Substituição de Item / Móvel</option>
+                  <option value="Preventiva">Preventiva</option>
+                  <option value="Corretiva">Corretiva</option>
+                  <option value="Limpeza/Calibracao">Limpeza / Calibração</option>
+                </select>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -22779,7 +22796,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261208_v323_manut_setor_vinculo"></script>
+  <script src="/app.js?v=20261208_v324_manut_pequenos_reparos"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {

@@ -7878,7 +7878,8 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     return self.send_json({"ok": True})
 
                 elif path == "/api/patrimonio/manutencao":
-                    pat_id = int(body.get("patrimonio_id", 0))
+                    raw_pat_id = body.get("patrimonio_id")
+                    pat_id = int(raw_pat_id) if str(raw_pat_id or "").strip().isdigit() else 0
                     tipo_m = str(body.get("tipo") or "Preventiva").strip()
                     dt_m = str(body.get("data_manutencao") or agora_brasilia().strftime("%Y-%m-%d")).strip()
                     desc_m = str(body.get("descricao") or "").strip()
@@ -7887,44 +7888,51 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     prox_m = str(body.get("proxima_data") or body.get("proxima_manutencao") or "").strip()
                     setor_m = str(body.get("setor") or "").strip()
                     novo_estado_m = str(body.get("novo_estado") or "").strip()
-                    if not pat_id or not desc_m:
+                    if not desc_m:
                         conn.close()
-                        return self.send_json({"ok": False, "mensagem": "Selecione o bem e descreva o serviço realizado."}, 400)
-                    row_p = cur.execute(
-                        """SELECT p.item, p.intervalo_manutencao_dias, p.localizacao, m.nome as ministerio_nome
-                           FROM patrimonio p LEFT JOIN ministerios m ON p.ministerio_id = m.id
-                           WHERE p.id=?""",
-                        (pat_id,),
-                    ).fetchone()
-                    if not row_p:
+                        return self.send_json({"ok": False, "mensagem": "Descreva o serviço ou reparo realizado."}, 400)
+                    row_p = None
+                    if pat_id > 0:
+                        row_p = cur.execute(
+                            """SELECT p.item, p.intervalo_manutencao_dias, p.localizacao, m.nome as ministerio_nome
+                               FROM patrimonio p LEFT JOIN ministerios m ON p.ministerio_id = m.id
+                               WHERE p.id=?""",
+                            (pat_id,),
+                        ).fetchone()
+                        if not row_p:
+                            conn.close()
+                            return self.send_json({"ok": False, "mensagem": "Bem patrimonial não encontrado."}, 404)
+                        if not setor_m:
+                            setor_m = str(row_p["ministerio_nome"] or row_p["localizacao"] or "").strip()
+                        if not prox_m and int(row_p["intervalo_manutencao_dias"] or 0) > 0:
+                            try:
+                                dt_base = datetime.strptime(dt_m[:10], "%Y-%m-%d")
+                                prox_m = (dt_base + timedelta(days=int(row_p["intervalo_manutencao_dias"]))).strftime("%Y-%m-%d")
+                            except Exception:
+                                pass
+                    elif not setor_m:
                         conn.close()
-                        return self.send_json({"ok": False, "mensagem": "Bem patrimonial não encontrado."}, 404)
-                    if not setor_m:
-                        setor_m = str(row_p["ministerio_nome"] or row_p["localizacao"] or "").strip()
-                    if not prox_m and int(row_p["intervalo_manutencao_dias"] or 0) > 0:
-                        try:
-                            dt_base = datetime.strptime(dt_m[:10], "%Y-%m-%d")
-                            prox_m = (dt_base + timedelta(days=int(row_p["intervalo_manutencao_dias"]))).strftime("%Y-%m-%d")
-                        except Exception:
-                            pass
+                        return self.send_json({"ok": False, "mensagem": "Informe o Setor da Igreja para reparo predial sem bem vinculado."}, 400)
                     cur.execute(
                         """INSERT INTO patrimonio_manutencoes
                            (patrimonio_id, tipo, data_manutencao, descricao, fornecedor, custo, proxima_data, setor, responsavel, criado_em)
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (pat_id, tipo_m, dt_m, desc_m, forn_m, custo_m, prox_m, setor_m, operador, agora_brasilia().strftime("%d/%m/%Y %H:%M")),
                     )
-                    if prox_m:
-                        cur.execute("UPDATE patrimonio SET proxima_manutencao=? WHERE id=?", (prox_m, pat_id))
-                    if novo_estado_m:
-                        cur.execute("UPDATE patrimonio SET estado=? WHERE id=?", (novo_estado_m, pat_id))
-                    elif body.get("marcar_em_manutencao"):
-                        cur.execute("UPDATE patrimonio SET estado='Em Manutenção' WHERE id=?", (pat_id,))
-                    elif body.get("concluir_para_bom"):
-                        cur.execute("UPDATE patrimonio SET estado='Bom' WHERE id=?", (pat_id,))
-                    log_auditoria(conn, operador, "Patrimônio", f"Manutenção {tipo_m}", f"Registrou manutenção em '{row_p['item']}' ({setor_m or 'Geral'}): {desc_m} (R$ {custo_m:,.2f})")
+                    if pat_id > 0:
+                        if prox_m:
+                            cur.execute("UPDATE patrimonio SET proxima_manutencao=? WHERE id=?", (prox_m, pat_id))
+                        if novo_estado_m:
+                            cur.execute("UPDATE patrimonio SET estado=? WHERE id=?", (novo_estado_m, pat_id))
+                        elif body.get("marcar_em_manutencao"):
+                            cur.execute("UPDATE patrimonio SET estado='Em Manutenção' WHERE id=?", (pat_id,))
+                        elif body.get("concluir_para_bom"):
+                            cur.execute("UPDATE patrimonio SET estado='Bom' WHERE id=?", (pat_id,))
+                    alvo_nome = row_p["item"] if row_p else f"Reparo Predial ({setor_m})"
+                    log_auditoria(conn, operador, "Patrimônio", f"Manutenção {tipo_m}", f"Registrou manutenção em '{alvo_nome}' ({setor_m or 'Geral'}): {desc_m} (R$ {custo_m:,.2f})")
                     conn.commit()
                     conn.close()
-                    broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} registrou manutenção em '{row_p['item']}'."})
+                    broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} registrou {tipo_m.lower()} em '{alvo_nome}'."})
                     return self.send_json({"ok": True, "mensagem": "Manutenção registrada com sucesso!"})
 
                 elif path == "/api/patrimonio/estado":

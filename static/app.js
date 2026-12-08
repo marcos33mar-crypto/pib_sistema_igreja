@@ -9787,9 +9787,9 @@ function abrirModalManutencaoPatrimonio(patId) {
 async function salvarManutencaoPatrimonio(e) {
   e.preventDefault();
   const payload = {
-    patrimonio_id: document.getElementById('manut-pat-id')?.value,
+    patrimonio_id: parseInt(document.getElementById('manut-pat-id')?.value || '0', 10) || 0,
     setor: (document.getElementById('manut-setor')?.value || '').trim(),
-    tipo: document.getElementById('manut-tipo')?.value || 'Preventiva',
+    tipo: document.getElementById('manut-tipo')?.value || 'Pequeno Reparo / Predial',
     data_manutencao: document.getElementById('manut-data')?.value,
     custo: parseFloat(document.getElementById('manut-custo')?.value || '0') || 0,
     fornecedor: document.getElementById('manut-fornecedor')?.value || '',
@@ -9888,22 +9888,39 @@ function renderPatrimonioManutencoes() {
   const selPat = document.getElementById('manut-pat-id');
   if (selPat) {
     const valAtual = selPat.value;
-    selPat.innerHTML = '<option value="">Selecione o bem...</option>' + bens.map(b => {
+    selPat.innerHTML = '<option value="0">— Reparo Predial / Item Não Tombado —</option>' + bens.map(b => {
       const setorBem = b.ministerio_nome || b.localizacao || '';
       return `<option value="${b.id}">${b.codigo ? '[' + escapeHtml(b.codigo) + '] ' : ''}${escapeHtml(b.item)}${setorBem ? ' — ' + escapeHtml(setorBem) : ''}</option>`;
     }).join('');
-    if (valAtual) selPat.value = valAtual;
+    if (valAtual !== undefined && valAtual !== null && valAtual !== '') selPat.value = valAtual;
   }
   const dtInput = document.getElementById('manut-data');
   if (dtInput && !dtInput.value) dtInput.value = hojeIso;
 
+  const filSetorEl = document.getElementById('filtro-manut-setor');
+  const filTipoEl = document.getElementById('filtro-manut-tipo');
+  const setorFiltro = filSetorEl ? filSetorEl.value : '';
+  const tipoFiltro = filTipoEl ? filTipoEl.value : '';
+  if (filSetorEl) {
+    const setoresExistentes = Array.from(new Set(manuts.map(m => (m.setor || m.ministerio_nome || '').trim()).filter(Boolean))).sort();
+    filSetorEl.innerHTML = '<option value="">Todos os Setores</option>' + setoresExistentes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    if (setorFiltro) filSetorEl.value = setorFiltro;
+  }
+  const manutsFiltradas = manuts.filter(m => {
+    const sItem = (m.setor || m.ministerio_nome || '').trim();
+    if (setorFiltro && sItem !== setorFiltro) return false;
+    if (tipoFiltro && (m.tipo || '') !== tipoFiltro) return false;
+    return true;
+  });
+
   const tbody = document.getElementById('tabela-patrimonio-manutencoes');
   if (tbody) {
-    if (manuts.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Nenhuma manutenção registrada até o momento.</td></tr>`;
+    if (manutsFiltradas.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Nenhuma manutenção ou reparo encontrado.</td></tr>`;
     } else {
-      tbody.innerHTML = manuts.map(m => {
-        const nomeBem = m.patrimonio_item || m.item_nome || ('Bem #' + m.patrimonio_id);
+      tbody.innerHTML = manutsFiltradas.map(m => {
+        const isPredial = !m.patrimonio_id || Number(m.patrimonio_id) === 0;
+        const nomeBem = isPredial ? 'Reparo Predial / Geral' : (m.patrimonio_item || m.item_nome || ('Bem #' + m.patrimonio_id));
         const codBem = m.patrimonio_codigo || m.item_codigo || '';
         const setorBem = m.setor || m.ministerio_nome || 'Uso Geral';
         const proxData = m.proxima_data || m.proxima_manutencao || '';
@@ -9911,14 +9928,14 @@ function renderPatrimonioManutencoes() {
         <tr class="hover:bg-slate-50 transition">
           <td class="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">${formatDateBR(m.data_manutencao)}</td>
           <td class="py-3 px-4">
-            <strong class="text-slate-900">${escapeHtml(nomeBem)}</strong>
+            <strong class="${isPredial ? 'text-slate-600' : 'text-slate-900'}">${escapeHtml(nomeBem)}</strong>
             ${codBem ? `<span class="ml-1 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(codBem)}</span>` : ''}
           </td>
           <td class="py-3 px-4">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-100">${escapeHtml(setorBem)}</span>
           </td>
           <td class="py-3 px-4">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.tipo === 'Corretiva' ? 'bg-rose-100 text-rose-800' : m.tipo === 'Preventiva' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(m.tipo)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.tipo === 'Corretiva' ? 'bg-rose-100 text-rose-800' : m.tipo === 'Preventiva' ? 'bg-emerald-100 text-emerald-800' : m.tipo && m.tipo.includes('Reparo') ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(m.tipo)}</span>
           </td>
           <td class="py-3 px-4">
             <div class="text-slate-800">${escapeHtml(m.descricao)}</div>
