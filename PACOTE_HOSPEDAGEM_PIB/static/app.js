@@ -9735,7 +9735,7 @@ function comprimirImagemBase64(file, maxW = 700) {
 }
 
 async function verFotoPatrimonioModal(patId) {
-  const p = (APP_DATA.patrimonio || []).find(x => x.id === patId);
+  const p = (STATE.patrimonio || []).find(x => Number(x.id) === Number(patId));
   abrirModalCustom(`<div class="p-6 text-center text-xs text-slate-500">Carregando imagem do bem...</div>`, false, 'medio');
   try {
     const res = await fetch(`/api/patrimonio/foto?id=${patId}`);
@@ -9763,10 +9763,21 @@ async function verFotoPatrimonioModal(patId) {
   }
 }
 
+function aoSelecionarBemManutencao(patId) {
+  const inpSetor = document.getElementById('manut-setor');
+  if (!inpSetor || !patId) return;
+  const bem = (STATE.patrimonio || []).find(b => Number(b.id) === Number(patId));
+  if (bem) {
+    const setorSugerido = (bem.ministerio_nome || bem.localizacao || '').trim();
+    if (setorSugerido) inpSetor.value = setorSugerido;
+  }
+}
+
 function abrirModalManutencaoPatrimonio(patId) {
   switchSubTabPatrimonio('manutencoes');
   const sel = document.getElementById('manut-pat-id');
   if (sel) sel.value = String(patId);
+  aoSelecionarBemManutencao(patId);
   const dt = document.getElementById('manut-data');
   if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
   const desc = document.getElementById('manut-descricao');
@@ -9777,10 +9788,12 @@ async function salvarManutencaoPatrimonio(e) {
   e.preventDefault();
   const payload = {
     patrimonio_id: document.getElementById('manut-pat-id')?.value,
+    setor: (document.getElementById('manut-setor')?.value || '').trim(),
     tipo: document.getElementById('manut-tipo')?.value || 'Preventiva',
     data_manutencao: document.getElementById('manut-data')?.value,
     custo: parseFloat(document.getElementById('manut-custo')?.value || '0') || 0,
     fornecedor: document.getElementById('manut-fornecedor')?.value || '',
+    proxima_data: document.getElementById('manut-proxima')?.value || '',
     proxima_manutencao: document.getElementById('manut-proxima')?.value || '',
     descricao: document.getElementById('manut-descricao')?.value || '',
     novo_estado: document.getElementById('manut-novo-estado')?.value || '',
@@ -9809,8 +9822,9 @@ async function excluirManutencaoPatrimonio(id) {
 }
 
 function renderPatrimonioManutencoes() {
-  const bens = APP_DATA.patrimonio || [];
-  const manuts = APP_DATA.patrimonio_manutencoes || [];
+  const bens = STATE.patrimonio || [];
+  const manuts = STATE.patrimonio_manutencoes || [];
+  const mins = STATE.ministerios || [];
   const hojeIso = new Date().toISOString().slice(0, 10);
   const daqui30Iso = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
@@ -9860,12 +9874,24 @@ function renderPatrimonioManutencoes() {
     }
   }
 
+  const dlSetores = document.getElementById('dl-manut-setores');
+  if (dlSetores) {
+    const setoresPadrao = ['Templo Principal', 'Administração / Secretaria', 'Uso Geral', 'Cozinha / Cantina', 'Estacionamento'];
+    const nomesSetores = Array.from(new Set([
+      ...mins.map(m => m.nome).filter(Boolean),
+      ...bens.map(b => b.ministerio_nome || b.localizacao).filter(Boolean),
+      ...setoresPadrao
+    ]));
+    dlSetores.innerHTML = nomesSetores.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+  }
+
   const selPat = document.getElementById('manut-pat-id');
   if (selPat) {
     const valAtual = selPat.value;
-    selPat.innerHTML = '<option value="">Selecione o bem...</option>' + bens.map(b =>
-      `<option value="${b.id}">${b.codigo ? '[' + escapeHtml(b.codigo) + '] ' : ''}${escapeHtml(b.item)}</option>`
-    ).join('');
+    selPat.innerHTML = '<option value="">Selecione o bem...</option>' + bens.map(b => {
+      const setorBem = b.ministerio_nome || b.localizacao || '';
+      return `<option value="${b.id}">${b.codigo ? '[' + escapeHtml(b.codigo) + '] ' : ''}${escapeHtml(b.item)}${setorBem ? ' — ' + escapeHtml(setorBem) : ''}</option>`;
+    }).join('');
     if (valAtual) selPat.value = valAtual;
   }
   const dtInput = document.getElementById('manut-data');
@@ -9874,14 +9900,22 @@ function renderPatrimonioManutencoes() {
   const tbody = document.getElementById('tabela-patrimonio-manutencoes');
   if (tbody) {
     if (manuts.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhuma manutenção registrada até o momento.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Nenhuma manutenção registrada até o momento.</td></tr>`;
     } else {
-      tbody.innerHTML = manuts.map(m => `
+      tbody.innerHTML = manuts.map(m => {
+        const nomeBem = m.patrimonio_item || m.item_nome || ('Bem #' + m.patrimonio_id);
+        const codBem = m.patrimonio_codigo || m.item_codigo || '';
+        const setorBem = m.setor || m.ministerio_nome || 'Uso Geral';
+        const proxData = m.proxima_data || m.proxima_manutencao || '';
+        return `
         <tr class="hover:bg-slate-50 transition">
           <td class="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">${formatDateBR(m.data_manutencao)}</td>
           <td class="py-3 px-4">
-            <strong class="text-slate-900">${escapeHtml(m.item_nome || 'Bem #' + m.patrimonio_id)}</strong>
-            ${m.item_codigo ? `<span class="ml-1 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(m.item_codigo)}</span>` : ''}
+            <strong class="text-slate-900">${escapeHtml(nomeBem)}</strong>
+            ${codBem ? `<span class="ml-1 font-mono text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(codBem)}</span>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-100">${escapeHtml(setorBem)}</span>
           </td>
           <td class="py-3 px-4">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.tipo === 'Corretiva' ? 'bg-rose-100 text-rose-800' : m.tipo === 'Preventiva' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(m.tipo)}</span>
@@ -9891,12 +9925,13 @@ function renderPatrimonioManutencoes() {
             ${m.fornecedor ? `<div class="text-[10px] text-slate-500">Técnico/Fornecedor: ${escapeHtml(m.fornecedor)}</div>` : ''}
           </td>
           <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${formatBRL(m.custo || 0)}</td>
-          <td class="py-3 px-4 whitespace-nowrap text-slate-600">${m.proxima_manutencao ? formatDateBR(m.proxima_manutencao) : '-'}</td>
+          <td class="py-3 px-4 whitespace-nowrap text-slate-600">${proxData ? formatDateBR(proxData) : '-'}</td>
           <td class="py-3 px-4 text-center">
             <button type="button" onclick="excluirManutencaoPatrimonio(${m.id})" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg text-xs transition cursor-pointer" title="Excluir registro">🗑️</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 }

@@ -21252,7 +21252,7 @@
             <form onsubmit="salvarManutencaoPatrimonio(event)" id="form-pat-manutencao" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
               <div class="lg:col-span-3">
                 <label class="font-bold text-slate-700 block mb-1">Bem Patrimonial *</label>
-                <select id="manut-pat-id" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold outline-none focus:border-indigo-500">
+                <select id="manut-pat-id" onchange="aoSelecionarBemManutencao(this.value)" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold outline-none focus:border-indigo-500">
                   <option value="">Selecione o bem...</option>
                 </select>
               </div>
@@ -21280,7 +21280,12 @@
                 <label class="font-bold text-slate-700 block mb-1">Próx. Revisão (Opcional)</label>
                 <input type="date" id="manut-proxima" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
               </div>
-              <div class="lg:col-span-8">
+              <div class="lg:col-span-3">
+                <label class="font-bold text-slate-700 block mb-1">Setor da Igreja *</label>
+                <input type="text" id="manut-setor" list="dl-manut-setores" required placeholder="Ex: Louvor, Infantil, Templo..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500 bg-white">
+                <datalist id="dl-manut-setores"></datalist>
+              </div>
+              <div class="lg:col-span-5">
                 <label class="font-bold text-slate-700 block mb-1">Descrição do Serviço Realizado *</label>
                 <input type="text" id="manut-descricao" required placeholder="Ex: Higienização completa, troca de filtro e recarga de gás" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none focus:border-indigo-500">
               </div>
@@ -21314,6 +21319,7 @@
                   <tr class="border-b border-slate-200 bg-slate-50/80 text-slate-700 font-extrabold text-[11px] uppercase tracking-wider">
                     <th class="py-3 px-4">Data</th>
                     <th class="py-3 px-4">Bem Patrimonial</th>
+                    <th class="py-3 px-4">Setor da Igreja</th>
                     <th class="py-3 px-4">Tipo</th>
                     <th class="py-3 px-4">Serviço / Fornecedor</th>
                     <th class="py-3 px-4 text-right">Custo</th>
@@ -22773,7 +22779,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261207_v322_btn_sair_menu"></script>
+  <script src="/app.js?v=20261208_v323_manut_setor_vinculo"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {

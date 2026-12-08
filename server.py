@@ -1298,10 +1298,15 @@ def init_db():
                 fornecedor TEXT DEFAULT '',
                 custo REAL DEFAULT 0,
                 proxima_data TEXT DEFAULT '',
+                setor TEXT DEFAULT '',
                 responsavel TEXT DEFAULT '',
                 criado_em TEXT DEFAULT ''
             );
         """)
+        try:
+            cur.execute("ALTER TABLE patrimonio_manutencoes ADD COLUMN setor TEXT DEFAULT ''")
+        except Exception:
+            pass
 
         cur.execute(
             """CREATE TABLE IF NOT EXISTS extrato_apelidos (
@@ -7879,14 +7884,23 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     desc_m = str(body.get("descricao") or "").strip()
                     forn_m = str(body.get("fornecedor") or "").strip()
                     custo_m = parse_moeda(body.get("custo", 0))
-                    prox_m = str(body.get("proxima_data") or "").strip()
+                    prox_m = str(body.get("proxima_data") or body.get("proxima_manutencao") or "").strip()
+                    setor_m = str(body.get("setor") or "").strip()
+                    novo_estado_m = str(body.get("novo_estado") or "").strip()
                     if not pat_id or not desc_m:
                         conn.close()
                         return self.send_json({"ok": False, "mensagem": "Selecione o bem e descreva o serviço realizado."}, 400)
-                    row_p = cur.execute("SELECT item, intervalo_manutencao_dias FROM patrimonio WHERE id=?", (pat_id,)).fetchone()
+                    row_p = cur.execute(
+                        """SELECT p.item, p.intervalo_manutencao_dias, p.localizacao, m.nome as ministerio_nome
+                           FROM patrimonio p LEFT JOIN ministerios m ON p.ministerio_id = m.id
+                           WHERE p.id=?""",
+                        (pat_id,),
+                    ).fetchone()
                     if not row_p:
                         conn.close()
                         return self.send_json({"ok": False, "mensagem": "Bem patrimonial não encontrado."}, 404)
+                    if not setor_m:
+                        setor_m = str(row_p["ministerio_nome"] or row_p["localizacao"] or "").strip()
                     if not prox_m and int(row_p["intervalo_manutencao_dias"] or 0) > 0:
                         try:
                             dt_base = datetime.strptime(dt_m[:10], "%Y-%m-%d")
@@ -7895,17 +7909,19 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                             pass
                     cur.execute(
                         """INSERT INTO patrimonio_manutencoes
-                           (patrimonio_id, tipo, data_manutencao, descricao, fornecedor, custo, proxima_data, responsavel, criado_em)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                        (pat_id, tipo_m, dt_m, desc_m, forn_m, custo_m, prox_m, operador, agora_brasilia().strftime("%d/%m/%Y %H:%M")),
+                           (patrimonio_id, tipo, data_manutencao, descricao, fornecedor, custo, proxima_data, setor, responsavel, criado_em)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (pat_id, tipo_m, dt_m, desc_m, forn_m, custo_m, prox_m, setor_m, operador, agora_brasilia().strftime("%d/%m/%Y %H:%M")),
                     )
                     if prox_m:
                         cur.execute("UPDATE patrimonio SET proxima_manutencao=? WHERE id=?", (prox_m, pat_id))
-                    if body.get("marcar_em_manutencao"):
+                    if novo_estado_m:
+                        cur.execute("UPDATE patrimonio SET estado=? WHERE id=?", (novo_estado_m, pat_id))
+                    elif body.get("marcar_em_manutencao"):
                         cur.execute("UPDATE patrimonio SET estado='Em Manutenção' WHERE id=?", (pat_id,))
                     elif body.get("concluir_para_bom"):
                         cur.execute("UPDATE patrimonio SET estado='Bom' WHERE id=?", (pat_id,))
-                    log_auditoria(conn, operador, "Patrimônio", f"Manutenção {tipo_m}", f"Registrou manutenção em '{row_p['item']}': {desc_m} (R$ {custo_m:,.2f})")
+                    log_auditoria(conn, operador, "Patrimônio", f"Manutenção {tipo_m}", f"Registrou manutenção em '{row_p['item']}' ({setor_m or 'Geral'}): {desc_m} (R$ {custo_m:,.2f})")
                     conn.commit()
                     conn.close()
                     broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} registrou manutenção em '{row_p['item']}'."})
