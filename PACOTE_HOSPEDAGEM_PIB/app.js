@@ -2658,6 +2658,10 @@ async function fetchBootstrap() {
     const res = await fetch('/api/bootstrap' + qsAtual + sep + '_t=' + Date.now());
     const data = await res.json();
     STATE = data;
+    window._bootRetryCount = 0;
+    if (typeof popularSelectOperadoresLogin === 'function') {
+      popularSelectOperadoresLogin();
+    }
     renderBadgesAndKPIs();
 
     // Se a sessão local estava marcada como logada mas o cookie expirou no servidor, solicita nova autenticação
@@ -2850,6 +2854,12 @@ async function fetchBootstrap() {
     }
   } catch (err) {
     console.error('Erro no bootstrap:', err);
+    if ((!STATE.usuarios || STATE.usuarios.length === 0) && (window._bootRetryCount || 0) < 5) {
+      window._bootRetryCount = (window._bootRetryCount || 0) + 1;
+      setTimeout(() => {
+        if (typeof fetchBootstrap === 'function') fetchBootstrap();
+      }, 2500);
+    }
   } finally {
     isFetchingBootstrap = false;
     if (pendingFetchBootstrap) {
