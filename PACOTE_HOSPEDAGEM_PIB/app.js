@@ -2962,7 +2962,11 @@ function aoMudarOperadorLogin() {
   } else if (val === 'manual') {
     if (boxCustom) boxCustom.classList.remove('hidden');
     if (boxNaoCad) boxNaoCad.classList.add('hidden');
-    customInput?.focus();
+    if (customInput) {
+      customInput.readOnly = false;
+      customInput.disabled = false;
+      customInput.focus();
+    }
     return;
   } else {
     if (boxNaoCad) boxNaoCad.classList.add('hidden');
@@ -3007,7 +3011,7 @@ async function forcarRecarregarUsuariosLogin(silencioso = false) {
     const data = await res.json();
     if (data && Array.isArray(data.usuarios)) {
       STATE = Object.assign({}, STATE || {}, data);
-      popularSelectOperadoresLogin();
+      popularSelectOperadoresLogin(null, true);
       if (!silencioso && typeof showLiveToast === 'function') {
         showLiveToast(`🔄 Lista atualizada: ${data.usuarios.filter(u => u.ativo !== 0).length} usuário(s) carregado(s).`);
       }
@@ -3019,21 +3023,28 @@ async function forcarRecarregarUsuariosLogin(silencioso = false) {
   }
 }
 
-function popularSelectOperadoresLogin(operadorIdPreselecionado = null) {
+function popularSelectOperadoresLogin(operadorIdPreselecionado = null, forcar = false) {
   const select = document.getElementById('login-operador-id');
   if (!select) return;
+  if (!forcar && document.activeElement === select && select.options.length > 4 && operadorIdPreselecionado === null) {
+    return;
+  }
   const valorAtual = operadorIdPreselecionado !== null ? String(operadorIdPreselecionado) : (select.value || '');
   let html = '<option value="">-- Selecione seu Usuário Cadastrado --</option>';
   if (Array.isArray(STATE.usuarios) && STATE.usuarios.length > 0) {
     html += STATE.usuarios.filter(u => u.ativo !== 0).map(u => `
       <option value="${u.id}" ${valorAtual && Number(u.id) === Number(valorAtual) ? 'selected' : ''}>
-        ${u.nome} [${u.perfil}]
+        ${escapeHtml(u.nome)} [${escapeHtml(u.perfil)}]
       </option>
     `).join('');
   }
   html += '<option value="manual">Digitar Outro Usuário / E-mail</option>';
   html += '<option value="nao_cadastrado">Não sou cadastrado / Solicitar Acesso</option>';
+  if (!forcar && select.dataset.usersHash === String((STATE.usuarios || []).length) + ':' + valorAtual && select.options.length > 4) {
+    return;
+  }
   select.innerHTML = html;
+  select.dataset.usersHash = String((STATE.usuarios || []).length) + ':' + valorAtual;
   if (valorAtual) {
     select.value = valorAtual;
   }
