@@ -5875,6 +5875,19 @@ function selecionarTipoFinanceiro(tipo) {
     }
   }
 
+  const boxPatFin = document.getElementById('fin-box-gerar-patrimonio');
+  if (boxPatFin) {
+    if (tipoNorm === 'SAIDA') {
+      boxPatFin.classList.remove('hidden');
+    } else {
+      boxPatFin.classList.add('hidden');
+      const chkPat = document.getElementById('fin-gerar-patrimonio');
+      if (chkPat) chkPat.checked = false;
+      const camposPat = document.getElementById('fin-patrimonio-campos');
+      if (camposPat) camposPat.classList.add('hidden');
+    }
+  }
+
   // Atualiza as opções do select de Categoria Contábil
   const selCat = document.getElementById('fin-categoria');
   if (selCat) {
@@ -6014,6 +6027,15 @@ function cancelarEdicaoFinanceiro() {
   if (dtEl) dtEl.value = new Date().toISOString().split('T')[0];
 }
 
+function toggleBoxFinPatrimonio() {
+  const chk = document.getElementById('fin-gerar-patrimonio');
+  const box = document.getElementById('fin-patrimonio-campos');
+  if (box) {
+    if (chk && chk.checked) box.classList.remove('hidden');
+    else box.classList.add('hidden');
+  }
+}
+
 async function salvarFinanceiro(e) {
   e.preventDefault();
   const dtVal = document.getElementById('fin-data')?.value || new Date().toISOString().split('T')[0];
@@ -6067,6 +6089,11 @@ async function salvarFinanceiro(e) {
       modo_valor: modoValor,
       modo_geracao: modoGeracao,
       parcela_atual: parcelaAtual,
+      cadastrar_patrimonio: !FINANCEIRO_EDIT_ID && tipoVal === 'SAIDA' && Boolean(document.getElementById('fin-gerar-patrimonio')?.checked),
+      pat_item: descVal,
+      pat_nota_fiscal: document.getElementById('fin-pat-nf')?.value || '',
+      pat_localizacao: document.getElementById('fin-pat-local')?.value || 'Templo Principal',
+      pat_quantidade: parseInt(document.getElementById('fin-pat-qtd')?.value || '1', 10) || 1,
       operador: CURRENT_OPERATOR?.nome || 'Tesouraria'
     };
 
@@ -6074,6 +6101,9 @@ async function salvarFinanceiro(e) {
 
     if (res && (res.ok || !res.erro)) {
       const eraEdicao = Boolean(FINANCEIRO_EDIT_ID);
+      const chkPatReset = document.getElementById('fin-gerar-patrimonio');
+      if (chkPatReset) chkPatReset.checked = false;
+      toggleBoxFinPatrimonio();
       cancelarEdicaoFinanceiro();
       selecionarTipoFinanceiro(tipoVal);
 
@@ -9950,6 +9980,211 @@ function renderPatrimonioManutencoes() {
       `;
       }).join('');
     }
+  }
+}
+
+window._nfeAtual = null;
+
+function abrirModalImportarNFe() {
+  window._nfeAtual = null;
+  const mins = STATE.ministerios || [];
+  const catsSaida = (CATEGORIAS_FINANCEIRO && CATEGORIAS_FINANCEIRO.SAIDA) || [];
+  const html = `
+    <div class="p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">📄 Importar XML da NF-e (Patrimônio + Tesouraria)</h3>
+          <p class="text-[11px] text-slate-500">Carregue o arquivo .xml da Nota Fiscal para cadastrar os bens ativos no Patrimônio e lançar a despesa no Financeiro de uma só vez.</p>
+        </div>
+        <button type="button" onclick="fecharModalCustom()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 bg-slate-50 border border-dashed border-indigo-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <strong class="text-slate-800 block">1. Selecione o arquivo XML da Nota Fiscal (.xml)</strong>
+          <span class="text-[11px] text-slate-500">O sistema lê fornecedor, nº da NF, chave, itens, quantidades e valores automaticamente.</span>
+        </div>
+        <input type="file" id="nfe-xml-input" accept=".xml,text/xml,application/xml" onchange="carregarXmlNFeArquivo(this)" class="text-xs file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-bold cursor-pointer" />
+      </div>
+
+      <div id="nfe-preview-area" class="hidden space-y-4">
+        <div id="nfe-alerta-dup" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+          <div><span class="text-[10px] text-slate-400 block uppercase font-bold">Nº Nota Fiscal</span><strong id="nfe-prev-num" class="text-slate-900">-</strong></div>
+          <div><span class="text-[10px] text-slate-400 block uppercase font-bold">Data Emissão</span><strong id="nfe-prev-data" class="text-slate-900">-</strong></div>
+          <div><span class="text-[10px] text-slate-400 block uppercase font-bold">Fornecedor</span><strong id="nfe-prev-forn" class="text-slate-900 truncate block">-</strong></div>
+          <div><span class="text-[10px] text-slate-400 block uppercase font-bold">Valor Total NF</span><strong id="nfe-prev-total" class="text-emerald-700 font-black">-</strong></div>
+        </div>
+
+        <form onsubmit="confirmarImportacaoNFe(event)" class="space-y-4">
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <strong class="text-slate-800">2. Marque os itens da NF que são Bens Ativos (vão para o Patrimônio)</strong>
+              <span class="text-[11px] text-slate-500">Itens desmarcados ficam apenas no lançamento financeiro</span>
+            </div>
+            <div class="max-h-60 overflow-y-auto divide-y divide-slate-100" id="nfe-itens-lista"></div>
+          </div>
+
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <label class="font-extrabold text-slate-800 flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="nfe-lancar-fin" checked class="rounded text-indigo-600 w-4 h-4" />
+              <span>3. Lançar automaticamente esta compra como Saída na Tesouraria (Financeiro)</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="font-bold text-slate-600 block mb-1 text-[11px]">Categoria Financeira</label>
+                <select id="nfe-fin-cat" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                  ${catsSaida.map(c => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.label.replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+\s*/u, ''))}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1 text-[11px]">Forma de Pagamento</label>
+                <select id="nfe-fin-forma" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                  <option value="PIX / Itaú">PIX / Conta Itaú</option>
+                  <option value="Bradesco">Conta Bradesco</option>
+                  <option value="Cartão">Cartão de Débito / Crédito</option>
+                  <option value="Boleto">Boleto Bancário</option>
+                  <option value="Gasofilácio (Espécie)">Espécie</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1 text-[11px]">Ministério / Setor</label>
+                <select id="nfe-fin-min" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                  <option value="">Uso Geral / Administração</option>
+                  ${mins.map(m => `<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1 text-[11px]">Parcelas / Status</label>
+                <div class="flex gap-1.5">
+                  <input type="number" min="1" max="36" id="nfe-fin-parcelas" value="1" class="w-16 border border-slate-300 rounded-lg px-2 py-1.5 bg-white" title="Número de parcelas" />
+                  <select id="nfe-fin-status" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                    <option value="Pago">Pago</option>
+                    <option value="Pendente">Pendente (A Pagar)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <button type="button" onclick="fecharModalCustom()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm cursor-pointer">✅ Confirmar e Lançar Tudo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  abrirModalCustom(html, false, 'grande');
+}
+
+function carregarXmlNFeArquivo(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const res = await apiPost('/api/patrimonio/parse-nfe', { xml_content: ev.target.result || '' });
+    if (!res || !res.ok) {
+      alert((res && res.mensagem) || 'Erro ao ler o arquivo XML da NF-e.');
+      return;
+    }
+    const nfe = res.nfe;
+    window._nfeAtual = nfe;
+    document.getElementById('nfe-preview-area')?.classList.remove('hidden');
+    document.getElementById('nfe-prev-num').textContent = nfe.nf_numero || '-';
+    document.getElementById('nfe-prev-data').textContent = formatDateBR(nfe.data_emissao);
+    document.getElementById('nfe-prev-forn').textContent = nfe.fornecedor || '-';
+    document.getElementById('nfe-prev-total').textContent = formatBRL(nfe.valor_total || 0);
+
+    const dupBox = document.getElementById('nfe-alerta-dup');
+    if (dupBox) {
+      if (res.duplicada) {
+        dupBox.textContent = '⚠️ ' + (res.mensagem || 'Esta NF-e já foi importada anteriormente.');
+        dupBox.classList.remove('hidden');
+      } else {
+        dupBox.classList.add('hidden');
+      }
+    }
+
+    if (nfe.duplicatas && nfe.duplicatas.length > 1) {
+      const inpP = document.getElementById('nfe-fin-parcelas');
+      if (inpP) inpP.value = String(nfe.duplicatas.length);
+    }
+
+    const mins = STATE.ministerios || [];
+    const listaEl = document.getElementById('nfe-itens-lista');
+    if (listaEl) {
+      listaEl.innerHTML = (nfe.itens || []).map((it, idx) => `
+        <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50">
+          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" class="nfe-item-chk mt-0.5 rounded text-indigo-600" data-idx="${idx}" checked />
+            <div>
+              <div class="font-bold text-slate-900">${escapeHtml(it.descricao)}</div>
+              <div class="text-[10px] text-slate-500">Qtd: ${it.quantidade} • Total: <strong>${formatBRL(it.valor_total)}</strong>${it.ncm ? ' • NCM: ' + escapeHtml(it.ncm) : ''}</div>
+            </div>
+          </label>
+          <div class="flex items-center gap-2">
+            <select class="nfe-item-min border border-slate-300 rounded-lg px-2 py-1 text-[11px] bg-white" data-idx="${idx}">
+              <option value="">Setor padrão</option>
+              ${mins.map(m => `<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('')}
+            </select>
+            <input type="text" class="nfe-item-loc border border-slate-300 rounded-lg px-2 py-1 text-[11px] w-32" data-idx="${idx}" value="Templo Principal" placeholder="Localização" />
+          </div>
+        </div>
+      `).join('');
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+async function confirmarImportacaoNFe(e) {
+  e.preventDefault();
+  const nfe = window._nfeAtual;
+  if (!nfe) return;
+  const itensMarcados = [];
+  document.querySelectorAll('.nfe-item-chk').forEach(chk => {
+    if (!chk.checked) return;
+    const idx = parseInt(chk.getAttribute('data-idx'), 10);
+    const it = nfe.itens[idx];
+    if (!it) return;
+    const minEl = document.querySelector(`.nfe-item-min[data-idx="${idx}"]`);
+    const locEl = document.querySelector(`.nfe-item-loc[data-idx="${idx}"]`);
+    itensMarcados.push({
+      descricao: it.descricao,
+      quantidade: it.quantidade,
+      valor_total: it.valor_total,
+      ministerio_id: minEl && minEl.value ? minEl.value : null,
+      localizacao: locEl && locEl.value ? locEl.value : 'Templo Principal'
+    });
+  });
+
+  const numParcelas = parseInt(document.getElementById('nfe-fin-parcelas')?.value || '1', 10) || 1;
+  const payload = {
+    nf_numero: nfe.nf_numero,
+    nf_chave: nfe.nf_chave,
+    data_emissao: nfe.data_emissao,
+    fornecedor: nfe.fornecedor,
+    valor_total: nfe.valor_total,
+    itens: itensMarcados,
+    lancar_financeiro: Boolean(document.getElementById('nfe-lancar-fin')?.checked),
+    categoria_financeira: document.getElementById('nfe-fin-cat')?.value || 'Despesa Ministerial',
+    forma_pagamento: document.getElementById('nfe-fin-forma')?.value || 'PIX / Itaú',
+    ministerio_id_fin: document.getElementById('nfe-fin-min')?.value || null,
+    parcelado: numParcelas > 1,
+    numero_parcelas: numParcelas,
+    status_financeiro: document.getElementById('nfe-fin-status')?.value || 'Pago'
+  };
+
+  const res = await apiPost('/api/patrimonio/importar-nfe', payload);
+  if (res && res.ok) {
+    fecharModalCustom();
+    showLiveToast(`✅ NF-e importada: ${res.bens_criados || 0} bem(ns) no Patrimônio e ${res.fin_criados || 0} lançamento(s) na Tesouraria!`);
+    await fetchBootstrap();
+    if (typeof renderPatrimonioEUsuarios === 'function') renderPatrimonioEUsuarios();
+    if (typeof renderTesouraria === 'function') renderTesouraria();
+  } else {
+    alert((res && res.mensagem) || 'Erro ao importar NF-e.');
   }
 }
 

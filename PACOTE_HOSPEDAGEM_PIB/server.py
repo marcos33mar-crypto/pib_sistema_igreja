@@ -33,6 +33,112 @@ import sqlite3
 import subprocess
 
 import threading
+import xml.etree.ElementTree as ET
+
+def _xml_local_tag(tag):
+    return tag.split("}", 1)[1] if "}" in tag else tag
+
+def _xml_find_text(el, path_parts, default=""):
+    cur = el
+    for part in path_parts:
+        if cur is None:
+            return default
+        nxt = None
+        for child in cur:
+            if _xml_local_tag(child.tag) == part:
+                nxt = child
+                break
+        cur = nxt
+    return (cur.text or "").strip() if cur is not None and cur.text else default
+
+def parse_nfe_xml(xml_text):
+    root = ET.fromstring(xml_text.strip())
+    inf_nfe = None
+    for el in root.iter():
+        if _xml_local_tag(el.tag) == "infNFe":
+            inf_nfe = el
+            break
+    if inf_nfe is None:
+        raise ValueError("Arquivo XML não contém a estrutura padrão de NF-e (infNFe).")
+
+    nf_chave = str(inf_nfe.attrib.get("Id", "") or "").replace("NFe", "").strip()
+    if not nf_chave:
+        for el in root.iter():
+            if _xml_local_tag(el.tag) == "chNFe" and el.text:
+                nf_chave = el.text.strip()
+                break
+
+    nf_numero = _xml_find_text(inf_nfe, ["ide", "nNF"])
+    nf_serie = _xml_find_text(inf_nfe, ["ide", "serie"])
+    dh_emi = _xml_find_text(inf_nfe, ["ide", "dhEmi"]) or _xml_find_text(inf_nfe, ["ide", "dEmi"])
+    data_emissao = dh_emi[:10] if len(dh_emi) >= 10 else agora_brasilia().strftime("%Y-%m-%d")
+
+    fornecedor = _xml_find_text(inf_nfe, ["emit", "xNome"])
+    fornecedor_cnpj = _xml_find_text(inf_nfe, ["emit", "CNPJ"]) or _xml_find_text(inf_nfe, ["emit", "CPF"])
+    valor_total = parse_moeda(_xml_find_text(inf_nfe, ["total", "ICMSTot", "vNF"], "0"))
+
+    itens = []
+    for child in inf_nfe:
+        if _xml_local_tag(child.tag) == "det":
+            prod = None
+            for sub in child:
+                if _xml_local_tag(sub.tag) == "prod":
+                    prod = sub
+                    break
+            if prod is None:
+                continue
+            q_raw = _xml_find_text(prod, ["qCom"], "1")
+            try:
+                qtd = max(1, int(round(float(q_raw.replace(",", ".")))))
+            except Exception:
+                qtd = 1
+            v_un = parse_moeda(_xml_find_text(prod, ["vUnCom"], "0"))
+            v_prod = parse_moeda(_xml_find_text(prod, ["vProd"], "0"))
+            if v_prod <= 0 and v_un > 0:
+                v_prod = round(v_un * qtd, 2)
+            itens.append({
+                "codigo": _xml_find_text(prod, ["cProd"]),
+                "descricao": _xml_find_text(prod, ["xProd"]),
+                "ncm": _xml_find_text(prod, ["NCM"]),
+                "quantidade": qtd,
+                "valor_unitario": v_un,
+                "valor_total": v_prod,
+            })
+
+    duplicatas = []
+    for child in inf_nfe:
+        if _xml_local_tag(child.tag) == "cobr":
+            for dup in child:
+                if _xml_local_tag(dup.tag) == "dup":
+                    duplicatas.append({
+                        "numero": _xml_find_text(dup, ["nDup"]),
+                        "vencimento": _xml_find_text(dup, ["dVenc"]),
+                        "valor": parse_moeda(_xml_find_text(dup, ["vDup"], "0")),
+                    })
+
+    return {
+        "nf_numero": nf_numero,
+        "nf_serie": nf_serie,
+        "nf_chave": nf_chave,
+        "data_emissao": data_emissao,
+        "fornecedor": fornecedor,
+        "fornecedor_cnpj": fornecedor_cnpj,
+        "valor_total": valor_total,
+        "itens": itens,
+        "duplicatas": duplicatas,
+    }
+
+def gerar_proximo_codigo_patrimonio(cur):
+    rows = cur.execute("SELECT codigo FROM patrimonio WHERE codigo IS NOT NULL AND codigo != ''").fetchall()
+    max_num = 0
+    for r in rows:
+        digits = re.sub(r"\D", "", str(r["codigo"] or ""))
+        if digits:
+            try:
+                max_num = max(max_num, int(digits))
+            except Exception:
+                pass
+    return f"{max_num + 1:04d}"
 
 try:
     import fiscal_a1
@@ -6699,28 +6805,42 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
 
 
                         log_auditoria(
-
                             conn,
-
                             operador,
-
                             "Tesouraria",
-
                             f"Lançamento Parcelado ({tipo})",
-
                             f"{categoria}: {desc_base} ({num_parcelas}x) ({pessoa_nome or 'Geral'}) - Total R$ {val_total:,.2f}",
-
                         )
-
+                        pat_cadastrado = False
+                        if tipo == "SAIDA" and body.get("cadastrar_patrimonio"):
+                            pat_nome = str(body.get("pat_item") or desc_base).strip()
+                            if pat_nome:
+                                pat_cod = str(body.get("pat_codigo") or "").strip() or gerar_proximo_codigo_patrimonio(cur)
+                                cur.execute(
+                                    """INSERT INTO patrimonio (codigo, item, ministerio_id, localizacao, valor_aquisicao, estado, responsavel, quantidade, situacao, motivo_entrada, data_compra, nota_fiscal, observacoes)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                    (
+                                        pat_cod,
+                                        pat_nome,
+                                        ministerio_id,
+                                        str(body.get("pat_localizacao") or "Templo Principal").strip(),
+                                        float(val_total),
+                                        str(body.get("pat_estado") or "Novo").strip(),
+                                        str(body.get("pat_responsavel") or operador).strip(),
+                                        int(body.get("pat_quantidade") or 1),
+                                        "Em uso",
+                                        "Compra Tesouraria",
+                                        data_lanc,
+                                        str(body.get("pat_nota_fiscal") or "").strip(),
+                                        f"Gerado automaticamente pela Tesouraria ({num_parcelas}x)",
+                                    ),
+                                )
+                                pat_cadastrado = True
                         conn.commit()
-
                         conn.close()
 
-
-
                         broadcast_event("sync", {"setor": "Tesouraria", "operador": operador, "mensagem": f"{operador} registrou {categoria} parcelada em {num_parcelas}x (Total R$ {val_total:,.2f}) na Tesouraria."})
-
-                        return self.send_json({"ok": True, "parcelas_geradas": num_parcelas})
+                        return self.send_json({"ok": True, "parcelas_geradas": num_parcelas, "patrimonio_cadastrado": pat_cadastrado})
 
 
 
@@ -6779,28 +6899,42 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
 
 
                         log_auditoria(
-
                             conn,
-
                             operador,
-
                             "Tesouraria",
-
                             f"Lançamento ({tipo})",
-
                             f"{categoria}: {desc_final} ({pessoa_nome or 'Geral'}) - R$ {val_item:,.2f}",
-
                         )
-
+                        pat_cadastrado = False
+                        if tipo == "SAIDA" and body.get("cadastrar_patrimonio"):
+                            pat_nome = str(body.get("pat_item") or desc_final).strip()
+                            if pat_nome:
+                                pat_cod = str(body.get("pat_codigo") or "").strip() or gerar_proximo_codigo_patrimonio(cur)
+                                cur.execute(
+                                    """INSERT INTO patrimonio (codigo, item, ministerio_id, localizacao, valor_aquisicao, estado, responsavel, quantidade, situacao, motivo_entrada, data_compra, nota_fiscal, observacoes)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                                    (
+                                        pat_cod,
+                                        pat_nome,
+                                        ministerio_id,
+                                        str(body.get("pat_localizacao") or "Templo Principal").strip(),
+                                        float(val_total),
+                                        str(body.get("pat_estado") or "Novo").strip(),
+                                        str(body.get("pat_responsavel") or operador).strip(),
+                                        int(body.get("pat_quantidade") or 1),
+                                        "Em uso",
+                                        "Compra Tesouraria",
+                                        data_lanc,
+                                        str(body.get("pat_nota_fiscal") or "").strip(),
+                                        "Gerado automaticamente pela Tesouraria",
+                                    ),
+                                )
+                                pat_cadastrado = True
                         conn.commit()
-
                         conn.close()
 
-
-
                         broadcast_event("sync", {"setor": "Tesouraria", "operador": operador, "mensagem": f"{operador} registrou {categoria} (R$ {val_item:,.2f}) na Tesouraria."})
-
-                        return self.send_json({"ok": True})
+                        return self.send_json({"ok": True, "patrimonio_cadastrado": pat_cadastrado})
 
 
 
@@ -7934,6 +8068,130 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
                     conn.close()
                     broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} registrou {tipo_m.lower()} em '{alvo_nome}'."})
                     return self.send_json({"ok": True, "mensagem": "Manutenção registrada com sucesso!"})
+
+                elif path == "/api/patrimonio/parse-nfe":
+                    xml_content = str(body.get("xml_content") or "").strip()
+                    if not xml_content:
+                        conn.close()
+                        return self.send_json({"ok": False, "mensagem": "Envie um arquivo XML de NF-e válido."}, 400)
+                    try:
+                        nfe = parse_nfe_xml(xml_content)
+                    except Exception as ex:
+                        conn.close()
+                        return self.send_json({"ok": False, "mensagem": f"Não foi possível ler o XML da NF-e: {ex}"}, 400)
+                    duplicada = False
+                    item_dup = None
+                    if nfe.get("nf_chave"):
+                        row_dup = cur.execute(
+                            "SELECT id, item FROM patrimonio WHERE nf_chave=? AND nf_chave != '' LIMIT 1",
+                            (nfe["nf_chave"],),
+                        ).fetchone()
+                        if row_dup:
+                            duplicada = True
+                            item_dup = row_dup["item"]
+                    conn.close()
+                    return self.send_json({
+                        "ok": True,
+                        "nfe": nfe,
+                        "duplicada": duplicada,
+                        "mensagem": f"Atenção: já existe bem vinculado à chave desta NF-e ({item_dup})." if duplicada else "",
+                    })
+
+                elif path == "/api/patrimonio/importar-nfe":
+                    nf_num = str(body.get("nf_numero") or "").strip()
+                    nf_chave = str(body.get("nf_chave") or "").strip()
+                    dt_emi = str(body.get("data_emissao") or agora_brasilia().strftime("%Y-%m-%d")).strip()[:10]
+                    fornecedor = str(body.get("fornecedor") or "").strip()
+                    valor_total_nf = parse_moeda(body.get("valor_total", 0))
+                    itens_ativos = body.get("itens") or []
+                    lancar_fin = bool(body.get("lancar_financeiro", True))
+                    cat_fin = str(body.get("categoria_financeira") or "Despesa Ministerial").strip()
+                    forma_fin = str(body.get("forma_pagamento") or "PIX / Itaú").strip()
+                    min_id_fin = body.get("ministerio_id_fin") or None
+                    parcelado_fin = bool(body.get("parcelado", False))
+                    num_parc_fin = max(1, int(body.get("numero_parcelas") or 1)) if parcelado_fin else 1
+                    status_fin = str(body.get("status_financeiro") or "Pago").strip()
+                    ignorar_dup = bool(body.get("ignorar_duplicata", False))
+
+                    if not itens_ativos and not lancar_fin:
+                        conn.close()
+                        return self.send_json({"ok": False, "mensagem": "Selecione ao menos um bem ou marque o lançamento financeiro."}, 400)
+
+                    if nf_chave and not ignorar_dup:
+                        row_dup = cur.execute(
+                            "SELECT id, item FROM patrimonio WHERE nf_chave=? AND nf_chave != '' LIMIT 1",
+                            (nf_chave,),
+                        ).fetchone()
+                        if row_dup:
+                            conn.close()
+                            return self.send_json({"ok": False, "mensagem": f"Esta NF-e já foi importada anteriormente (bem: {row_dup['item']})."}, 409)
+
+                    bens_criados = 0
+                    for it in itens_ativos:
+                        nome_it = str(it.get("descricao") or "").strip()
+                        if not nome_it:
+                            continue
+                        cod_it = str(it.get("codigo") or "").strip() or gerar_proximo_codigo_patrimonio(cur)
+                        qtd_it = max(1, int(it.get("quantidade") or 1))
+                        val_it = parse_moeda(it.get("valor_total", 0))
+                        min_it = it.get("ministerio_id") or min_id_fin or None
+                        loc_it = str(it.get("localizacao") or "Templo Principal").strip()
+                        resp_it = str(it.get("responsavel") or operador).strip()
+                        marca_it = str(it.get("marca_modelo") or fornecedor).strip()
+                        est_it = str(it.get("estado") or "Novo").strip()
+                        cur.execute(
+                            """INSERT INTO patrimonio (codigo, item, ministerio_id, localizacao, valor_aquisicao, estado, responsavel, quantidade, situacao, motivo_entrada, data_compra, nota_fiscal, marca_modelo, nf_chave, observacoes)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                            (
+                                cod_it, nome_it, min_it, loc_it, float(val_it), est_it, resp_it, qtd_it,
+                                "Em uso", "Compra NF-e", dt_emi, nf_num, marca_it, nf_chave,
+                                f"Importado da NF-e {nf_num} ({fornecedor})" if fornecedor else f"Importado da NF-e {nf_num}",
+                            ),
+                        )
+                        bens_criados += 1
+
+                    fin_criados = 0
+                    if lancar_fin and valor_total_nf > 0:
+                        desc_fin = f"Compra NF {nf_num} - {fornecedor}".strip(" -")
+                        if num_parc_fin > 1:
+                            val_parc_base = round(valor_total_nf / num_parc_fin, 2)
+                            grupo_id = f"NFE-{agora_brasilia().strftime('%Y%m%d%H%M%S')}-{random.randint(100, 999)}"
+                            try:
+                                dt_base = datetime.strptime(dt_emi, "%Y-%m-%d")
+                            except Exception:
+                                dt_base = agora_brasilia()
+                            for i in range(1, num_parc_fin + 1):
+                                dt_i = add_months(dt_base, i - 1).strftime("%Y-%m-%d")
+                                val_i = round(valor_total_nf - (val_parc_base * (num_parc_fin - 1)), 2) if i == 1 else val_parc_base
+                                desc_i = f"{desc_fin} ({i:02d}/{num_parc_fin:02d})"
+                                cur.execute(
+                                    """INSERT INTO financeiro
+                                       (data_lancamento, tipo, categoria, descricao, valor, forma_pagamento, status, pessoa_nome, ministerio_id, lancado_por,
+                                        parcelado, numero_parcelas, parcela_atual, parcela_identificador, grupo_parcela_id, valor_total_parcelado)
+                                       VALUES (?, 'SAIDA', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)""",
+                                    (dt_i, cat_fin, desc_i, val_i, forma_fin, status_fin, fornecedor, min_id_fin, operador,
+                                     num_parc_fin, i, f"{i}/{num_parc_fin}", grupo_id, valor_total_nf),
+                                )
+                                if status_fin == "Pago":
+                                    sincronizar_lancamento_na_matriz(cur, dt_i, "SAIDA", cat_fin, desc_i, val_i, min_id_fin)
+                                fin_criados += 1
+                        else:
+                            cur.execute(
+                                """INSERT INTO financeiro
+                                   (data_lancamento, tipo, categoria, descricao, valor, forma_pagamento, status, pessoa_nome, ministerio_id, lancado_por,
+                                    parcelado, numero_parcelas, parcela_atual, parcela_identificador, grupo_parcela_id, valor_total_parcelado)
+                                   VALUES (?, 'SAIDA', ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, 1, '', '', ?)""",
+                                (dt_emi, cat_fin, desc_fin, valor_total_nf, forma_fin, status_fin, fornecedor, min_id_fin, operador, valor_total_nf),
+                            )
+                            if status_fin == "Pago":
+                                sincronizar_lancamento_na_matriz(cur, dt_emi, "SAIDA", cat_fin, desc_fin, valor_total_nf, min_id_fin)
+                            fin_criados = 1
+
+                    log_auditoria(conn, operador, "Patrimônio", "Importação NF-e", f"Importou NF-e {nf_num} ({fornecedor}): {bens_criados} bem(ns) e {fin_criados} lançamento(s) financeiro(s).")
+                    conn.commit()
+                    conn.close()
+                    broadcast_event("sync", {"setor": "Patrimônio", "operador": operador, "mensagem": f"{operador} importou NF-e {nf_num}: {bens_criados} bem(ns) e {fin_criados} lançamento(s) financeiro(s)."})
+                    return self.send_json({"ok": True, "bens_criados": bens_criados, "fin_criados": fin_criados})
 
                 elif path == "/api/patrimonio/estado":
 

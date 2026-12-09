@@ -6441,14 +6441,12 @@
 
 
                 <h3 class="font-extrabold text-slate-900 text-base mt-1">Novo Lançamento Diário</h3>
-
-
-
-
-
-
-
-                <p class="text-xs text-slate-500">Registre dízimos, ofertas, despesas ministeriais ou compras avulsas/parceladas.</p>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <p class="text-xs text-slate-500">Registre dízimos, ofertas, despesas ministeriais ou compras avulsas/parceladas.</p>
+                  <button type="button" onclick="abrirModalImportarNFe()" class="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer transition" title="Importar XML de Nota Fiscal para lançar Financeiro e Patrimônio juntos">
+                    📄 Importar NF-e
+                  </button>
+                </div>
 
 
 
@@ -7507,6 +7505,28 @@
 
 
 
+
+                <!-- ATALHO COMPRA DE BEM ATIVO (DESPESA -> PATRIMÔNIO) -->
+                <div id="fin-box-gerar-patrimonio" class="p-3 bg-slate-50/80 border border-slate-200 rounded-xl space-y-2.5 text-xs">
+                  <label class="font-bold text-slate-800 flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="fin-gerar-patrimonio" onchange="toggleBoxFinPatrimonio()" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer" />
+                    <span>🏛️ Compra de Bem Ativo (cadastrar também no Patrimônio)</span>
+                  </label>
+                  <div id="fin-patrimonio-campos" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200">
+                    <div>
+                      <label class="font-bold text-slate-600 block mb-1 text-[11px]">Nº Nota Fiscal</label>
+                      <input type="text" id="fin-pat-nf" placeholder="Ex: 004512" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="font-bold text-slate-600 block mb-1 text-[11px]">Localização</label>
+                      <input type="text" id="fin-pat-local" value="Templo Principal" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="font-bold text-slate-600 block mb-1 text-[11px]">Qtd.</label>
+                      <input type="number" min="1" id="fin-pat-qtd" value="1" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs" />
+                    </div>
+                  </div>
+                </div>
 
                 <!-- SUBMIT BUTTON -->
                 <div id="fin-edit-banner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-between">
@@ -20931,6 +20951,14 @@
             </div>
           </div>
 
+          <!-- BARRA DE AÇÕES RÁPIDAS & IMPORTAÇÃO NF-e -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-500">Cadastre manualmente ou importe o arquivo <strong>.xml da Nota Fiscal</strong> para lançar Patrimônio e Tesouraria juntos.</div>
+            <button type="button" onclick="abrirModalImportarNFe()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition flex items-center gap-2 cursor-pointer">
+              <span>📄</span> Importar XML da NF-e (Patrimônio + Financeiro)
+            </button>
+          </div>
+
           <!-- FORMULÁRIO HORIZONTAL COMPACTO NO TOPO (RECOLHIDO POR PADRÃO PARA PRIORIZAR A LISTA) -->
           <details id="painel-cadastro-patrimonio" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
             <summary class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer select-none list-none">
@@ -22796,7 +22824,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261208_v324_manut_pequenos_reparos"></script>
+  <script src="/app.js?v=20261208_v325_nfe_patrimonio_financeiro"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {
