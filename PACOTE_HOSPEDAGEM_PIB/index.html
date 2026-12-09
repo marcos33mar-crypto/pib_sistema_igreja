@@ -21926,6 +21926,7 @@
               <li><strong>Primeiro Acesso:</strong> Novos usuários com senha inicial <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">123456</code> devem cadastrar uma senha pessoal forte no primeiro login.</li>
               <li><strong>Regra de Cadastro:</strong> Para criar um operador em <strong>Acessos</strong>, a pessoa precisa estar previamente cadastrada no <strong>Rol de Membros</strong> (cargo e e-mail são preenchidos automaticamente).</li>
               <li><strong>Líder de Ministério:</strong> Perfil exclusivo que visualiza apenas o orçamento, o executado e o saldo do próprio ministério, preservando a privacidade (LGPD) dos demais setores.</li>
+              <li><strong>Saída Rápida:</strong> Utilize o botão <strong>Sair do Sistema</strong> fixo no rodapé do menu lateral ou no cabeçalho superior para encerrar sua sessão com segurança.</li>
             </ul>
           </div>
 
@@ -21938,7 +21939,8 @@
             <ul class="space-y-1.5 text-slate-600 leading-relaxed list-disc pl-4">
               <li><strong>Planilha Mensal:</strong> Visão anual de receitas e despesas por mês (JAN–DEZ). Clique em <em>Desbloquear Edição</em> e informe a senha autorizada para alterar valores, incluir novas contas ou excluir contas.</li>
               <li><strong>Orçamento / Ministérios:</strong> Acompanhamento de Realizado, Orçado, Executado e Saldo por ministério, com simulador de reajuste percentual (%).</li>
-              <li><strong>Lançamentos Diários &amp; Contas a Pagar:</strong> Registro de entradas/saídas do dia a dia, vencimentos e baixas de pagamento.</li>
+              <li><strong>Lançamentos Diários &amp; Contas a Pagar:</strong> Registro de entradas/saídas do dia a dia (à vista ou parcelado), vencimentos e baixas de pagamento.</li>
+              <li><strong>Compra de Bem Ativo &amp; NF-e:</strong> Ao lançar uma <em>Saída</em>, marque <em>Compra de Bem Ativo</em> para cadastrar o item automaticamente no Patrimônio, ou clique em <strong>Importar NF-e</strong> para ler o <code>.xml</code> completo.</li>
               <li><strong>Fluxo de Caixa &amp; Extrato:</strong> Saldo acumulado e conferência de movimentações bancárias.</li>
             </ul>
           </div>
@@ -21952,7 +21954,7 @@
             <ul class="space-y-1.5 text-slate-600 leading-relaxed list-disc pl-4">
               <li><strong>Pedidos de Verba:</strong> Líderes e ministérios registram solicitações com valor estimado, justificativa e anexo.</li>
               <li><strong>Aprovação Financeira:</strong> A tesouraria avalia, aprova ou recusa pedidos e acompanha o impacto no orçamento do ministério.</li>
-              <li><strong>Projeção Assembleia:</strong> Modo de apresentação em telão com dados financeiros consolidados e sem exposição de dados sensíveis de membros.</li>
+              <li><strong>Projeção Assembleia (Telão &amp; Celular via QR Code):</strong> Modo de apresentação com dados financeiros consolidados (sem expor dados sensíveis de membros). No celular, a visualização permanece aberta continuamente durante a assembleia, encerrando somente ao tocar em <em>Sair da Projeção</em> ou <em>Voltar</em>.</li>
             </ul>
           </div>
 
@@ -21989,8 +21991,8 @@
               <h3 class="font-extrabold text-slate-900 text-sm">6. Patrimônio, Atas e Relatórios</h3>
             </div>
             <ul class="space-y-1.5 text-slate-600 leading-relaxed list-disc pl-4">
-              <li><strong>Patrimônio:</strong> Inventário com foto, marca/modelo, nº de série, garantia, empréstimos com assinatura digital no celular e alertas de revisão.</li>
-              <li><strong>Manutenções &amp; Pequenos Reparos:</strong> Registro preventivo, corretivo ou predial (lâmpadas, elétrica, móveis) vinculado ao bem ou ao setor da igreja, com controle de custos.</li>
+              <li><strong>Patrimônio:</strong> Inventário com cadastro expansível, foto do bem, marca/modelo, nº de série, garantia, empréstimos com assinatura digital no celular e alertas de revisão.</li>
+              <li><strong>Manutenções &amp; Pequenos Reparos:</strong> Sub-aba dedicada (também no menu lateral) para reparos preventivos, corretivos ou prediais (lâmpadas, elétrica, móveis) por setor da igreja, com controle de custos e filtros por Setor e Tipo.</li>
               <li><strong>Importação de NF-e (XML) &amp; Compra Integrada:</strong> Importe o <code>.xml</code> da Nota Fiscal para cadastrar bens ativos no Patrimônio e lançar a despesa na Tesouraria de uma só vez (ou use o atalho no lançamento de Saída).</li>
               <li><strong>Atas &amp; Relatórios:</strong> Registro de assembleias com anexo em PDF e emissão de Balancete, DRE, Livro Caixa, Rol de Membros e Prestação de Contas.</li>
             </ul>
@@ -22825,7 +22827,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261208_v326_acessos_relatorios_manual"></script>
+  <script src="/app.js?v=20261208_v327_manual_completo"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {
