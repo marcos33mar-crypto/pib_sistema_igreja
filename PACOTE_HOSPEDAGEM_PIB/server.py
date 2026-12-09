@@ -5101,13 +5101,13 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
         if path == "/sw.js":
             sw_bytes = (
                 b"self.addEventListener('install', () => self.skipWaiting());\n"
-                b"self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));\n"
+                b"self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())));\n"
                 b"self.addEventListener('fetch', () => {});\n"
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript; charset=utf-8")
             self.send_header("Content-Length", str(len(sw_bytes)))
-            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
             self.end_headers()
             self.wfile.write(sw_bytes)
             return
@@ -5157,8 +5157,43 @@ class ChurchERPHandler(SimpleHTTPRequestHandler):
             self.wfile.write(bat_bytes)
             return
 
-        if path == "/":
-
+        if path in ("/", "/index.html"):
+            idx_file = os.path.join(STATIC_DIR, "index.html")
+            if os.path.exists(idx_file):
+                try:
+                    html_txt = open(idx_file, "r", encoding="utf-8").read()
+                    users_init = []
+                    with db_lock:
+                        conn = get_db()
+                        rows_u = conn.execute("SELECT id, nome, perfil, ativo FROM usuarios ORDER BY id").fetchall()
+                        conn.close()
+                        users_init = [dict(r) for r in rows_u if r["ativo"] != 0]
+                    if users_init:
+                        import html as _html
+                        opts_html = ['<option value="">-- Selecione seu Usuário Cadastrado --</option>']
+                        for u in users_init:
+                            opts_html.append(f'<option value="{int(u["id"])}">{_html.escape(str(u["nome"]))} [{_html.escape(str(u["perfil"]))}]</option>')
+                        opts_html.append('<option value="manual">Digitar Outro Usuário / E-mail</option>')
+                        opts_html.append('<option value="nao_cadastrado">Não sou cadastrado / Solicitar Acesso</option>')
+                        opts_joined = "\n            ".join(opts_html)
+                        html_txt = re.sub(
+                            r'(<select id="login-operador-id"[^>]*>).*?(</select>)',
+                            lambda m: m.group(1) + "\n            " + opts_joined + "\n          " + m.group(2),
+                            html_txt,
+                            count=1,
+                            flags=re.S,
+                        )
+                        inject_js = f"<script>window.__KAIROS_USUARIOS_INICIAIS__ = {json.dumps(users_init, ensure_ascii=False)};</script>"
+                        html_txt = html_txt.replace("</head>", inject_js + "\n</head>", 1)
+                    raw_bytes = html_txt.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw_bytes)))
+                    self.end_headers()
+                    self.wfile.write(raw_bytes)
+                    return
+                except Exception:
+                    pass
             self.path = "/index.html"
 
         return super().do_GET()

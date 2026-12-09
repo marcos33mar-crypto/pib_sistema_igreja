@@ -3031,8 +3031,11 @@ function popularSelectOperadoresLogin(operadorIdPreselecionado = null, forcar = 
   }
   const valorAtual = operadorIdPreselecionado !== null ? String(operadorIdPreselecionado) : (select.value || '');
   let html = '<option value="">-- Selecione seu Usuário Cadastrado --</option>';
-  if (Array.isArray(STATE.usuarios) && STATE.usuarios.length > 0) {
-    html += STATE.usuarios.filter(u => u.ativo !== 0).map(u => `
+  const listaUsers = (Array.isArray(STATE.usuarios) && STATE.usuarios.length > 0)
+    ? STATE.usuarios
+    : (Array.isArray(window.__KAIROS_USUARIOS_INICIAIS__) ? window.__KAIROS_USUARIOS_INICIAIS__ : []);
+  if (listaUsers.length > 0) {
+    html += listaUsers.filter(u => u.ativo !== 0).map(u => `
       <option value="${u.id}" ${valorAtual && Number(u.id) === Number(valorAtual) ? 'selected' : ''}>
         ${escapeHtml(u.nome)} [${escapeHtml(u.perfil)}]
       </option>
