@@ -3000,6 +3000,25 @@ function fecharTelaLogin() {
   }
 }
 
+async function forcarRecarregarUsuariosLogin(silencioso = false) {
+  try {
+    const res = await fetch('/api/bootstrap?_t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && Array.isArray(data.usuarios)) {
+      STATE = Object.assign({}, STATE || {}, data);
+      popularSelectOperadoresLogin();
+      if (!silencioso && typeof showLiveToast === 'function') {
+        showLiveToast(`🔄 Lista atualizada: ${data.usuarios.filter(u => u.ativo !== 0).length} usuário(s) carregado(s).`);
+      }
+    }
+  } catch (err) {
+    if (!silencioso) {
+      alert('Não foi possível atualizar a lista de usuários agora. Verifique sua conexão e tente novamente.');
+    }
+  }
+}
+
 function popularSelectOperadoresLogin(operadorIdPreselecionado = null) {
   const select = document.getElementById('login-operador-id');
   if (!select) return;
@@ -24046,7 +24065,12 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
+      }
+    } catch (e) {}
+    navigator.serviceWorker.register('/sw.js').then(reg => { try { reg.update(); } catch (e) {} }).catch(() => {});
   });
 }
 
