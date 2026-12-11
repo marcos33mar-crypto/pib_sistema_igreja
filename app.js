@@ -5554,18 +5554,18 @@ function renderMatrizTesouraria() {
     // Linha de Cabeçalho/Subtotal do Grupo (Clicável para recolher/expandir individualmente!)
     html += `
       <tr onclick="alternarGrupoIndividualMatriz('${grupoNomeEsc}')" class="${isEntradaGroup ? 'bg-emerald-900/10 text-emerald-950 hover:bg-emerald-100/60' : 'bg-slate-200/80 text-slate-900 hover:bg-slate-200'} font-extrabold cursor-pointer transition select-none" title="Clique para ${isRecolhido ? 'expandir' : 'recolher'} o grupo ${grupoNome}">
-        <td class="py-2 px-3 sticky left-0 ${isEntradaGroup ? 'bg-emerald-100' : 'bg-slate-200'} z-10 uppercase text-[10px] tracking-wider flex items-center justify-between gap-2">
-          <span>${isEntradaGroup ? '🟢' : '🔴'} ${isRecolhido ? '📁' : '📂'} ${grupoNome} (${itens.length})</span>
-          <span class="text-[9px] font-bold opacity-75 px-1 rounded bg-black/10">${isRecolhido ? '+ Expandir' : '- Recolher'}</span>
+        <td class="py-1.5 px-2.5 sticky left-0 ${isEntradaGroup ? 'bg-emerald-100' : 'bg-slate-200'} z-10 uppercase text-[10px] tracking-wider flex items-center justify-between gap-1.5">
+          <span class="truncate">${isEntradaGroup ? '🟢' : '🔴'} ${isRecolhido ? '📁' : '📂'} ${grupoNome} (${itens.length})</span>
+          <span class="text-[9px] font-bold opacity-75 px-1 rounded bg-black/10 shrink-0">${isRecolhido ? '+' : '-'}</span>
         </td>
         ${subMes.map((v, mIdx) => {
           const isDestaque = (mIdx + 1 === MES_DESTAQUE_MATRIZ);
-          return `<td class="py-2 px-2 text-right font-mono ${isDestaque ? 'bg-amber-100 text-indigo-950 font-black border-x-2 border-indigo-400' : ''}">${formatNum(v)}</td>`;
+          return `<td class="py-1.5 px-1.5 text-right font-mono ${v > 0 ? '' : 'text-slate-400/70'} ${isDestaque ? 'bg-amber-100 text-indigo-950 font-black border-x-2 border-indigo-400' : ''}">${formatNum(v)}</td>`;
         }).join('')}
-        <td class="py-2 px-3 text-right font-mono bg-slate-300/60">${formatBRL(subTotal)}</td>
-        <td class="py-2 px-2 text-right font-mono">${subPerc}</td>
-        <td class="py-2 px-2 text-right font-mono">${formatNum(subMedia)}</td>
-        <td class="py-2 px-2 text-center font-mono text-[10px] text-slate-400 no-print">—</td>
+        <td class="py-1.5 px-2 text-right font-mono bg-slate-300/60">${formatBRL(subTotal)}</td>
+        <td class="py-1.5 px-1.5 text-right font-mono">${subPerc}</td>
+        <td class="py-1.5 px-1.5 text-right font-mono">${formatNum(subMedia)}</td>
+        <td class="py-1.5 px-1.5 text-center font-mono text-[10px] text-slate-400 no-print">—</td>
       </tr>
     `;
 
@@ -5574,15 +5574,15 @@ function renderMatrizTesouraria() {
       itens.forEach(item => {
         const percItem = totalEntradas > 0 ? ((item.total_anual / totalEntradas) * 100).toFixed(1) + '%' : '0%';
         const rubEsc = item.rubrica.replace(/'/g, "\\'");
-        const iconeLock = PLANILHA_MENSAL_DESBLOQUEADA ? '📅 12M' : '🔒 12M';
+        const iconeLock = PLANILHA_MENSAL_DESBLOQUEADA ? '12M' : '🔒';
         html += `
           <tr class="hover:bg-indigo-50/40 transition bg-white">
-            <td class="py-2 px-3 sticky left-0 bg-white z-10 font-medium text-slate-800 border-r border-slate-100 flex items-center justify-between gap-2">
+            <td class="py-1.5 px-2.5 sticky left-0 bg-white z-10 font-medium text-slate-800 border-r border-slate-100 flex items-center justify-between gap-1.5">
               <span class="truncate">${item.rubrica}</span>
               <button
                 type="button"
                 onclick="abrirModalConta12Meses(${item.id})"
-                class="text-[10px] font-bold ${PLANILHA_MENSAL_DESBLOQUEADA ? 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border-indigo-200' : 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-200'} px-1.5 py-0.5 rounded border transition cursor-pointer shrink-0 ml-1.5 shadow-2xs"
+                class="text-[10px] font-bold ${PLANILHA_MENSAL_DESBLOQUEADA ? 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border-indigo-200' : 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-200'} px-1.5 py-0.5 rounded border transition cursor-pointer shrink-0 ml-1"
                 title="${PLANILHA_MENSAL_DESBLOQUEADA ? 'Ver e preencher os 12 meses de ' + item.rubrica : '🔒 Requer senha autorizada para editar os 12 meses de ' + item.rubrica}"
               >
                 ${iconeLock}
@@ -5593,17 +5593,17 @@ function renderMatrizTesouraria() {
               return `
                 <td onclick="editarCelulaMatriz(${item.id}, ${idx + 1}, '${rubEsc}', ${val})"
                     title="${PLANILHA_MENSAL_DESBLOQUEADA ? 'Clique para editar ' : '🔒 Clique e digite a senha autorizada para editar '}${item.rubrica} em ${NOMES_MESES[idx]}/${ANO_MATRIZ_ATIVO}"
-                    class="cell-editable py-2 px-2 text-right font-mono ${isDestaque ? 'bg-amber-100/70 border-x-2 border-indigo-300 font-extrabold' : ''} ${val > 0 ? (isEntradaGroup ? 'text-emerald-700 font-semibold' : 'text-slate-800') : 'text-slate-300'}">
+                    class="cell-editable py-1.5 px-1.5 text-right font-mono ${isDestaque ? 'bg-amber-100/70 border-x-2 border-indigo-300 font-extrabold' : ''} ${val > 0 ? (isEntradaGroup ? 'text-emerald-700 font-semibold' : 'text-slate-800') : 'text-slate-300'}">
                   ${formatNum(val)}
                 </td>
               `;
             }).join('')}
-            <td class="py-2 px-3 text-right font-mono font-bold ${isEntradaGroup ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-700 bg-rose-50/40'}">
+            <td class="py-1.5 px-2 text-right font-mono font-bold ${isEntradaGroup ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-700 bg-rose-50/40'}">
               ${formatBRL(item.total_anual)}
             </td>
-            <td class="py-2 px-2 text-right font-mono text-slate-500">${percItem}</td>
-            <td class="py-2 px-2 text-right font-mono text-slate-500">${formatNum(item.media_mensal)}</td>
-            <td class="py-2 px-2 text-center no-print">
+            <td class="py-1.5 px-1.5 text-right font-mono text-slate-500">${percItem}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono text-slate-500">${formatNum(item.media_mensal)}</td>
+            <td class="py-1.5 px-1.5 text-center no-print">
               <div class="inline-flex items-center justify-center gap-1">
                 <button
                   type="button"
@@ -5637,47 +5637,60 @@ function renderMatrizTesouraria() {
     }
   });
 
-  // Rodapé Consolidado: TOTAL ENTRADAS, TOTAL DESPESAS, % DESPESAS vs ENTRADAS e SALDO MENSAL
+  // Rodapé Consolidado Fixo (tfoot sticky bottom-0): TOTAL ENTRADAS, TOTAL DESPESAS (% vs Entradas) e SALDO MENSAL
   const saldoMes = entMes.map((e, i) => e - saiMes[i]);
-  const percMes = entMes.map((e, i) => e > 0 ? Math.round((saiMes[i] / e) * 100) + '%' : '—');
   const percTotalGeral = totalEntradas > 0 ? Math.round((totalSaidas / totalEntradas) * 100) + '%' : '—';
 
-  html += `
+  const tfootHtml = `
     <tr class="bg-emerald-950 text-emerald-100 font-extrabold border-t-2 border-slate-900">
-      <td class="py-2.5 px-3 sticky left-0 bg-emerald-950 z-10">TOTAL DE ENTRADAS (${ANO_MATRIZ_ATIVO})</td>
-      ${entMes.map(v => `<td class="py-2.5 px-2 text-right font-mono">${formatNum(v)}</td>`).join('')}
-      <td class="py-2.5 px-3 text-right font-mono text-emerald-300">${formatBRL(totalEntradas)}</td>
-      <td class="py-2.5 px-2 text-right">100%</td>
-      <td class="py-2.5 px-2 text-right font-mono">${formatNum(totalEntradas / 12)}</td>
-      <td class="py-2.5 px-2 text-center no-print">—</td>
+      <td class="py-1.5 px-2.5 sticky left-0 bg-emerald-950 z-30">TOTAL ENTRADAS (${ANO_MATRIZ_ATIVO})</td>
+      ${entMes.map(v => `<td class="py-1.5 px-1.5 text-right font-mono">${formatNum(v)}</td>`).join('')}
+      <td class="py-1.5 px-2 text-right font-mono text-emerald-300">${formatBRL(totalEntradas)}</td>
+      <td class="py-1.5 px-1.5 text-right">100%</td>
+      <td class="py-1.5 px-1.5 text-right font-mono">${formatNum(totalEntradas / 12)}</td>
+      <td class="py-1.5 px-1.5 text-center no-print">—</td>
     </tr>
     <tr class="bg-rose-950 text-rose-100 font-extrabold">
-      <td class="py-2.5 px-3 sticky left-0 bg-rose-950 z-10">TOTAL DE DESPESAS (${ANO_MATRIZ_ATIVO})</td>
-      ${saiMes.map(v => `<td class="py-2.5 px-2 text-right font-mono">${formatNum(v)}</td>`).join('')}
-      <td class="py-2.5 px-3 text-right font-mono text-rose-300">${formatBRL(totalSaidas)}</td>
-      <td class="py-2.5 px-2 text-right">${percTotalGeral}</td>
-      <td class="py-2.5 px-2 text-right font-mono">${formatNum(totalSaidas / 12)}</td>
-      <td class="py-2.5 px-2 text-center no-print">—</td>
+      <td class="py-1.5 px-2.5 sticky left-0 bg-rose-950 z-30">TOTAL DESPESAS (${ANO_MATRIZ_ATIVO})</td>
+      ${saiMes.map(v => `<td class="py-1.5 px-1.5 text-right font-mono">${formatNum(v)}</td>`).join('')}
+      <td class="py-1.5 px-2 text-right font-mono text-rose-300">${formatBRL(totalSaidas)}</td>
+      <td class="py-1.5 px-1.5 text-right">${percTotalGeral}</td>
+      <td class="py-1.5 px-1.5 text-right font-mono">${formatNum(totalSaidas / 12)}</td>
+      <td class="py-1.5 px-1.5 text-center no-print">—</td>
     </tr>
-    <tr class="bg-slate-800 text-slate-200 font-bold text-[10px]">
-      <td class="py-2 px-3 sticky left-0 bg-slate-800 z-10">% DESPESAS VS. ENTRADAS</td>
-      ${percMes.map(p => `<td class="py-2 px-2 text-right font-mono">${p}</td>`).join('')}
-      <td class="py-2 px-3 text-right font-mono">${percTotalGeral}</td>
-      <td class="py-2 px-2 text-right">—</td>
-      <td class="py-2 px-2 text-right">—</td>
-      <td class="py-2 px-2 text-center no-print">—</td>
-    </tr>
-    <tr class="bg-slate-900 text-white font-extrabold text-xs">
-      <td class="py-3 px-3 sticky left-0 bg-slate-900 z-10">SALDO LÍQUIDO MENSAL</td>
-      ${saldoMes.map(s => `<td class="py-3 px-2 text-right font-mono ${s >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatNum(s)}</td>`).join('')}
-      <td class="py-3 px-3 text-right font-mono ${saldoTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatBRL(saldoTotal)}</td>
-      <td class="py-3 px-2 text-right">—</td>
-      <td class="py-3 px-2 text-right font-mono">${formatNum(saldoTotal / 12)}</td>
-      <td class="py-3 px-2 text-center no-print">—</td>
+    <tr class="bg-slate-900 text-white font-extrabold text-[11px]">
+      <td class="py-2 px-2.5 sticky left-0 bg-slate-900 z-30">SALDO LÍQUIDO MENSAL</td>
+      ${saldoMes.map(s => `<td class="py-2 px-1.5 text-right font-mono ${s >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatNum(s)}</td>`).join('')}
+      <td class="py-2 px-2 text-right font-mono ${saldoTotal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatBRL(saldoTotal)}</td>
+      <td class="py-2 px-1.5 text-right">—</td>
+      <td class="py-2 px-1.5 text-right font-mono">${formatNum(saldoTotal / 12)}</td>
+      <td class="py-2 px-1.5 text-center no-print">—</td>
     </tr>
   `;
 
   tbody.innerHTML = html;
+  const tfoot = document.getElementById('tfoot-matriz-tesouraria');
+  if (tfoot) {
+    tfoot.innerHTML = tfootHtml;
+  } else {
+    tbody.innerHTML = html + tfootHtml;
+  }
+}
+
+function alternarTelaCheiaPlanilha() {
+  const kpis = document.getElementById('matriz-kpis-topo');
+  const wrap = document.getElementById('wrapper-tabela-matriz');
+  const btn = document.getElementById('btn-expandir-planilha');
+  const expandido = wrap && wrap.classList.contains('max-h-[88vh]');
+  if (expandido) {
+    if (kpis) kpis.classList.remove('hidden');
+    if (wrap) { wrap.classList.remove('max-h-[88vh]'); wrap.classList.add('max-h-[78vh]'); }
+    if (btn) btn.textContent = '⛶ Expandir';
+  } else {
+    if (kpis) kpis.classList.add('hidden');
+    if (wrap) { wrap.classList.remove('max-h-[78vh]'); wrap.classList.add('max-h-[88vh]'); }
+    if (btn) btn.textContent = '🗗 Normal';
+  }
 }
 
 function popularCamposLancamentoManual(rowsAtivos) {

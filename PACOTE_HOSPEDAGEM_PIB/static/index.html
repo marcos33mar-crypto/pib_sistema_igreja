@@ -5180,45 +5180,37 @@
 
 
 
-        <div id="tes-subtab-planilha" class="space-y-5">
+        <div id="tes-subtab-planilha" class="space-y-2.5">
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          <!-- Diagnóstico e KPIs Acumulados do Ano -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Total de Entradas Acumuladas no Ano</span>
-              <p id="tes-mat-entradas" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
-              <p id="tes-mat-entradas-med" class="text-xs text-slate-500 mt-1">Média mensal: R$ 0,00</p>
+          <!-- Diagnóstico e KPIs Acumulados do Ano (Faixa Compacta) -->
+          <div id="matriz-kpis-topo" class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+            <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Entradas no Ano</span>
+                <p id="tes-mat-entradas-med" class="text-[11px] text-slate-500">Média mensal: R$ 0,00</p>
+              </div>
+              <p id="tes-mat-entradas" class="text-lg font-black text-emerald-600 whitespace-nowrap">R$ 0,00</p>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Total de Despesas Acumuladas no Ano</span>
-              <p id="tes-mat-saidas" class="text-2xl font-extrabold text-rose-600 mt-1">R$ 0,00</p>
-              <p id="tes-mat-saidas-perc" class="text-xs text-slate-500 mt-1">Comprometimento da receita</p>
+            <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Despesas no Ano</span>
+                <p id="tes-mat-saidas-perc" class="text-[11px] text-slate-500">Comprometimento da receita</p>
+              </div>
+              <p id="tes-mat-saidas" class="text-lg font-black text-rose-600 whitespace-nowrap">R$ 0,00</p>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <span class="text-[11px] font-bold uppercase text-slate-400">Saldo Acumulado do Exercício (Real)</span>
-              <p id="tes-mat-saldo" class="text-2xl font-extrabold text-indigo-600 mt-1">R$ 0,00</p>
-              <p id="tes-mat-saldo-sub" class="text-xs text-slate-500 mt-1">Resultado líquido acumulado no exercício</p>
+            <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Saldo do Exercício</span>
+                <p id="tes-mat-saldo-sub" class="text-[11px] text-slate-500">Resultado líquido acumulado</p>
+              </div>
+              <p id="tes-mat-saldo" class="text-lg font-black text-indigo-600 whitespace-nowrap">R$ 0,00</p>
             </div>
           </div>
 
           <!-- Barra de Filtro de Grupo, Busca e Visualização Avançada da Planilha -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2">
             <!-- FAIXA 1: Identidade, Exercício, Trava de Segurança e Ações Principais -->
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
@@ -5254,27 +5246,30 @@
                   </button>
                 </div>
 
-                <p id="dica-interativa-planilha" class="text-xs text-slate-500 mt-1">🔒 <strong>Modo Protegido:</strong> Clique sobre qualquer célula (JAN a DEZ) ou em <strong>"🔑 Desbloquear com Senha"</strong> para liberar alterações por pessoas autorizadas.</p>
+                <p id="dica-interativa-planilha" class="hidden text-[11px] text-slate-500 mt-0.5">🔒 <strong>Modo Protegido:</strong> Clique sobre qualquer célula (JAN a DEZ) ou em <strong>"🔑 Desbloquear com Senha"</strong> para liberar alterações.</p>
               </div>
 
               <!-- Ações Principais: Cadastro + Relatórios/Exportação -->
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button type="button" onclick="abrirModalNovaRubrica()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Adicionar nova conta ou rubrica na planilha">
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="abrirModalNovaRubrica()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Adicionar nova conta ou rubrica na planilha">
                   + Nova Conta
                 </button>
-                <div class="flex items-center gap-1.5 pl-2 border-l border-slate-200">
-                  <button type="button" onclick="imprimirPlanoContasMatriz()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Visualizar e imprimir o Plano de Contas estruturado da Planilha Mensal">
-                    🖨️ Plano de Contas
+                <div class="flex items-center gap-1.5 pl-1.5 border-l border-slate-200">
+                  <button type="button" onclick="imprimirPlanoContasMatriz()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Visualizar e imprimir o Plano de Contas estruturado da Planilha Mensal">
+                    🖨️ Plano
                   </button>
-                  <button type="button" onclick="exportarPlanilhaTesourariaCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Exportar dados da Planilha em Excel/CSV">
-                    📥 Exportar CSV
+                  <button type="button" onclick="exportarPlanilhaTesourariaCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Exportar dados da Planilha em Excel/CSV">
+                    📥 CSV
+                  </button>
+                  <button type="button" id="btn-expandir-planilha" onclick="alternarTelaCheiaPlanilha()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold px-2.5 py-1.5 rounded-xl transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap no-print" title="Ocultar KPIs do topo para expandir a área da planilha">
+                    ⛶ Expandir
                   </button>
                 </div>
               </div>
             </div>
 
             <!-- FAIXA 2: Todos os Filtros, Expansão de Grupos e Busca -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-100 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
               <div class="flex flex-wrap items-center gap-2">
                 <!-- Filtro de Fluxo -->
                 <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-xl font-bold">
@@ -5315,55 +5310,30 @@
                 </select>
               </div>
 
-              <!-- Expansão de Grupos + Busca -->
-              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+              <!-- Expansão de Grupos + Semestres + Busca -->
+              <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-end">
+                <div class="inline-flex items-center gap-1 no-print">
+                  <button type="button" onclick="const w=document.getElementById('wrapper-tabela-matriz'); if(w) w.scrollTo({left:0, behavior:'smooth'});" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer transition whitespace-nowrap" title="Ir para 1º Semestre">◀ JAN–JUN</button>
+                  <button type="button" onclick="const w=document.getElementById('wrapper-tabela-matriz'); if(w) w.scrollTo({left:w.scrollWidth, behavior:'smooth'});" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer transition whitespace-nowrap" title="Ir para 2º Semestre e Totais">JUL–DEZ ▶</button>
+                </div>
                 <div class="flex items-center gap-1">
-                  <button type="button" onclick="alternarTodosGruposMatriz(false)" title="Recolher todos os grupos para visualização compacta" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer whitespace-nowrap">
+                  <button type="button" onclick="alternarTodosGruposMatriz(false)" title="Recolher todos os grupos para visualização compacta" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer whitespace-nowrap">
                     📁 Recolher
                   </button>
-                  <button type="button" onclick="alternarTodosGruposMatriz(true)" title="Expandir todos os grupos" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer whitespace-nowrap">
+                  <button type="button" onclick="alternarTodosGruposMatriz(true)" title="Expandir todos os grupos" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1.5 rounded-lg border border-slate-200 transition cursor-pointer whitespace-nowrap">
                     📂 Expandir
                   </button>
                 </div>
 
-                <div class="relative flex-1 sm:w-60 sm:flex-none">
-                  <input type="search" autocomplete="off" spellcheck="false" id="busca-rubrica-matriz" oninput="renderMatrizTesouraria()" placeholder="🔍 Buscar conta (Itaú, Viver)..." class="w-full border border-slate-300 rounded-xl pl-3 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  <button type="button" onclick="limparBuscaMatriz()" class="absolute right-2.5 top-1.5 text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer">✕</button>
+                <div class="relative flex-1 sm:w-52 sm:flex-none">
+                  <input type="search" autocomplete="off" spellcheck="false" id="busca-rubrica-matriz" oninput="renderMatrizTesouraria()" placeholder="🔍 Buscar conta..." class="w-full border border-slate-300 rounded-xl pl-3 pr-7 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" onclick="limparBuscaMatriz()" class="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer">✕</button>
                 </div>
               </div>
             </div>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            <!-- Tabela com Sticky Header Opaco, Sticky Column, Hover Acentuado e Ações -->
-
-
-
-
-
-
-
-            <div class="flex items-center justify-between gap-2 pb-1 no-print">
-              <span class="text-[11px] font-bold text-slate-500">Navegação rápida na planilha:</span>
-              <div class="inline-flex items-center gap-1.5 text-[11px] font-bold">
-                <button type="button" onclick="const w=document.getElementById('wrapper-tabela-matriz'); if(w) w.scrollTo({left:0, behavior:'smooth'});" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition">◀ 1º Semestre (JAN–JUN)</button>
-                <button type="button" onclick="const w=document.getElementById('wrapper-tabela-matriz'); if(w) w.scrollTo({left:w.scrollWidth, behavior:'smooth'});" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition">2º Semestre (JUL–DEZ) &amp; Totais ▶</button>
-              </div>
-            </div>
-
-            <div id="wrapper-tabela-matriz" class="overflow-auto border border-slate-200 rounded-xl shadow-xs max-h-[75vh] relative bg-white">
+            <!-- Tabela com Sticky Header Opaco, Sticky Column e Rodapé Fixo -->
+            <div id="wrapper-tabela-matriz" class="overflow-auto border border-slate-200 rounded-xl shadow-xs max-h-[78vh] relative bg-white">
 
 
 
@@ -5548,13 +5518,7 @@
 
 
                 <tbody id="tabela-matriz-tesouraria" class="bg-white"></tbody>
-
-
-
-
-
-
-
+                <tfoot id="tfoot-matriz-tesouraria" class="sticky bottom-0 z-20 shadow-[0_-4px_12px_rgba(15,23,42,0.18)]"></tfoot>
               </table>
 
 
@@ -22832,7 +22796,7 @@
   </div>
 
   <script src="/qrcode.min.js"></script>
-  <script src="/app.js?v=20261209_v331_ssr_login_users"></script>
+  <script src="/app.js?v=20261211_v332_planilha_compacta_tfoot"></script>
   <style id="kairos-corporate-theme">
     /* Tema Corporativo & Executivo Kairós (carregado após Tailwind) */
     body {
